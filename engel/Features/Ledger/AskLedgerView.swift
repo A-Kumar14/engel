@@ -4,9 +4,11 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct AskLedgerView: View {
-    @State private var viewModel = HomeViewModel()
+    @Query(sort: \SDEntry.createdAt, order: .reverse) private var entries: [SDEntry]
+    @State private var assistant = LedgerAssistant()
     @State private var question = ""
     @State private var messages: [LedgerMessage] = []
     @State private var isLoading = false
@@ -18,9 +20,8 @@ struct AskLedgerView: View {
         "What do I write about most?",
     ]
 
-    // Matches the catch-branch string in HomeViewModel.askLedger so the UI can
-    // render it as a distinct system state rather than a real ledger response.
-    private static let unreachableMessage = "The ledger is unreachable right now. Try again later."
+    /// Set when Apple Intelligence can't run here; shown as a system state, not a ledger reply.
+    private let unavailableReason = LedgerAssistant.unavailableReason
 
     private var showSuggestions: Bool {
         fieldFocus && messages.isEmpty
@@ -104,6 +105,8 @@ struct AskLedgerView: View {
             .animation(.smooth, value: showSuggestions)
         }
         .navigationTitle("Ask Your Ledger")
+        // Load the model while they type the first question.
+        .task { assistant.prewarm() }
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -116,6 +119,17 @@ struct AskLedgerView: View {
             Text("The ledger answers from what you have written. It does not advise, interpret, or comfort. It states what the data shows and stops.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+            if let unavailableReason {
+                Label(unavailableReason, systemImage: "exclamationmark.circle")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 4)
+            } else {
+                Label("Runs on your iPhone. Nothing leaves it.", systemImage: "lock")
+                    .font(.footnote)
+                    .foregroundStyle(.tertiary)
+                    .padding(.top, 4)
+            }
         }
         .padding(.top, 24)
     }
@@ -134,7 +148,7 @@ struct AskLedgerView: View {
                     .padding(.vertical, 10)
                     .background(.fill.tertiary, in: .rect(cornerRadius: 20))
             }
-        } else if message.text == Self.unreachableMessage {
+        } else if message.isSystemNotice {
             // System state, distinct from a real ledger response
             Label(message.text, systemImage: "exclamationmark.circle")
                 .font(.subheadline)
@@ -197,9 +211,13 @@ struct AskLedgerView: View {
         question = ""
         isLoading = true
 
+        // Flatten the models to plain values before the async call.
+        let fragments = entries.map {
+            LedgerAssistant.Fragment(date: $0.createdAt, globe: $0.globe, text: $0.content, tags: $0.pointers)
+        }
         Task {
-            let response = await viewModel.askLedger(question: q)
-            messages.append(response)
+            let answer = await assistant.ask(q, fragments: fragments)
+            messages.append(LedgerMessage(text: answer.text, isUser: false, citedCount: answer.citedCount))
             isLoading = false
         }
     }
@@ -212,4 +230,7 @@ struct LedgerMessage: Identifiable {
     let text: String
     let isUser: Bool
     let citedCount: Int
+
+    /// A ledger reply that cites nothing is a system notice (unavailable, refused, failed), not an answer.
+    var isSystemNotice: Bool { !isUser && citedCount == 0 }
 }
