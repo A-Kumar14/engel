@@ -7,9 +7,11 @@
 
 import SwiftUI
 import SwiftData
+
 // MARK: - ContentView
 
-/// Root navigation shell. Owns cross-tab state and routes destinations; each tab is its own view.
+/// Root shell: a system tab view (Liquid Glass tab bar) with one navigation stack per tab.
+/// Owns cross-tab state and routes destinations; each tab is its own view.
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
 
@@ -18,7 +20,8 @@ struct ContentView: View {
     // State
     @State private var selectedTab: HomeTab = .home
     @State private var viewModel = HomeViewModel()
-    @State private var navigationPath = NavigationPath()
+    @State private var homePath = NavigationPath()
+    @State private var writePath = NavigationPath()
     @State private var recordingManager = RecordingManager()
     @State private var recordingError: String?
 
@@ -29,92 +32,57 @@ struct ContentView: View {
     // Entry detail sheet
     @State private var selectedEntry: SDEntry?
 
+    @Namespace private var globeTransition
 
     var body: some View {
-        NavigationStack(path: $navigationPath) {
-            ZStack(alignment: .bottom) {
-                ThemeTokens.colors.bg
-                    .ignoresSafeArea()
-
-                VStack(spacing: 0) {
-                    topBar
-
-                    Group {
-                        switch selectedTab {
-                        case .home, .ask:
-                            // Ask is pushed as a navigation destination, never selected
-                            // as a content tab — fall through to home as the resting state.
-                            HomePage(
-                                selectedTab: $selectedTab,
-                                navigationPath: $navigationPath,
-                                globeFilter: $globeFilter,
-                                viewModel: viewModel,
-                                recordingManager: recordingManager,
-                                recordingError: recordingError,
-                                onRecordTap: handleRecordTap
-                            )
-                        case .capture:
-                            CapturePage(
-                                viewModel: viewModel,
-                                navigationPath: $navigationPath,
-                                onRecordTap: handleRecordTap
-                            )
-                        case .entries:
-                            EntriesPage(
-                                searchText: $searchText,
-                                globeFilter: $globeFilter,
-                                selectedEntry: $selectedEntry
-                            )
-                        }
-                    }
+        TabView(selection: $selectedTab) {
+            Tab("Home", systemImage: "circle.grid.2x2", value: HomeTab.home) {
+                NavigationStack(path: $homePath) {
+                    HomePage(
+                        selectedTab: $selectedTab,
+                        navigationPath: $homePath,
+                        globeFilter: $globeFilter,
+                        viewModel: viewModel,
+                        recordingManager: recordingManager,
+                        recordingError: recordingError,
+                        transitionNamespace: globeTransition,
+                        onRecordTap: handleRecordTap
+                    )
+                    .navigationTitle("Engel")
+                    .toolbar { homeToolbar }
+                    .background(ThemeTokens.colors.bg)
+                    .navigationDestination(for: AppDestination.self) { destination(for: $0, path: $homePath) }
                 }
-
-                GlassNavBar(
-                    selectedTab: $selectedTab,
-                    navigationPath: $navigationPath,
-                    globeFilter: $globeFilter,
-                    searchText: $searchText
-                )
-                    .padding(.horizontal, 18)
-                    .padding(.bottom, 16)
             }
-            .navigationDestination(for: AppDestination.self) { destination in
-                switch destination {
-                case .settings:
-                    SettingsView()
-                case .sortVoice(let response):
-                    SortView(
-                        transcriptResponse: response,
-                        source: "voice"
-                    ) {
-                        navigationPath = NavigationPath()
-                    }
-                case .sortText(let fragment):
-                    SortView(
-                        transcriptResponse: TranscriptResponse(
-                            transcript: fragment,
-                            suggestedGlobe: .unsorted,
-                            suggestedPointers: [],
-                            confidence: 0.0
-                        ),
-                        source: "text"
-                    ) {
-                        navigationPath = NavigationPath()
-                        viewModel.draftEntry = ""
-                    }
-                case .pointerCloud:
-                    PointerCloudView()
-                case .globeDetail(let tone):
-                    GlobeDetailView(tone: tone, navigationPath: $navigationPath) { entry in
-                        selectedEntry = entry
-                    }
-                case .constellation:
-                    ConstellationView()
-                case .askLedger:
-                    AskLedgerView()
+
+            Tab("Entries", systemImage: "tray.full", value: HomeTab.entries) {
+                NavigationStack {
+                    EntriesPage(
+                        searchText: $searchText,
+                        globeFilter: $globeFilter,
+                        selectedEntry: $selectedEntry
+                    )
+                    .navigationTitle("Entries")
+                    .background(ThemeTokens.colors.bg)
+                }
+            }
+
+            Tab("Write", systemImage: "square.and.pencil", value: HomeTab.capture) {
+                NavigationStack(path: $writePath) {
+                    CapturePage(
+                        viewModel: viewModel,
+                        navigationPath: $writePath,
+                        recordingManager: recordingManager,
+                        onRecordTap: handleRecordTap
+                    )
+                    .navigationTitle("Write")
+                    .navigationSubtitle("Write what\u{2019}s true. Sort it after.")
+                    .background(ThemeTokens.colors.bg)
+                    .navigationDestination(for: AppDestination.self) { destination(for: $0, path: $writePath) }
                 }
             }
         }
+        .tabBarMinimizeBehavior(.onScrollDown)
         .task {
             await viewModel.backfillTags(entries: allEntries, allEntries: allEntries, context: modelContext)
             await viewModel.backfillEmbeddings(entries: allEntries)
@@ -122,85 +90,77 @@ struct ContentView: View {
         .sheet(item: $selectedEntry) { entry in
             NavigationStack {
                 EntryDetailView(entry: entry)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Done") { selectedEntry = nil }
-                        }
-                    }
+            }
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
+    }
+
+    // MARK: - Toolbar
+
+    @ToolbarContentBuilder
+    private var homeToolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button("Ask your ledger", systemImage: "text.bubble") {
+                homePath.append(AppDestination.askLedger)
+            }
+        }
+
+        ToolbarSpacer(.fixed, placement: .topBarTrailing)
+
+        ToolbarItem(placement: .topBarTrailing) {
+            Menu("More", systemImage: "ellipsis") {
+                Button("Constellation", systemImage: "sparkle") {
+                    homePath.append(AppDestination.constellation)
+                }
+                Button("Manage tags", systemImage: "tag") {
+                    homePath.append(AppDestination.pointerCloud)
+                }
+                Divider()
+                Button("Settings", systemImage: "gearshape") {
+                    homePath.append(AppDestination.settings)
+                }
             }
         }
     }
 
-    // MARK: - Top bar
+    // MARK: - Destinations
 
-    private var topBar: some View {
-        VStack(spacing: 0) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    if selectedTab == .home {
-                        Text("Engel")
-                            .font(.largeTitle.bold())
-                            .foregroundStyle(.primary)
-                            .padding(.top, 20)
-
-                        Text(headerSubtitle)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .padding(.top, 10)
-                    } else {
-                        Text(selectedTab.title)
-                            .font(.title2.bold())
-                            .foregroundStyle(.primary)
-
-                        Text(headerSubtitle)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                Spacer()
-
-                Menu {
-                    Button {
-                        navigationPath.append(AppDestination.askLedger)
-                    } label: {
-                        Label("Ask your ledger", systemImage: "text.bubble")
-                    }
-
-                    Button {
-                        navigationPath.append(AppDestination.constellation)
-                    } label: {
-                        Label("Constellation", systemImage: "sparkle")
-                    }
-
-                    Button {
-                        navigationPath.append(AppDestination.pointerCloud)
-                    } label: {
-                        Label("Manage Tags", systemImage: "tag")
-                    }
-
-                    Button {
-                        navigationPath.append(AppDestination.settings)
-                    } label: {
-                        Label("Settings", systemImage: "gearshape")
-                    }
-                } label: {
-                    Image(systemName: "gearshape")
-                        .font(.subheadline)
-                        .foregroundStyle(ThemeTokens.colors.ink.opacity(0.8))
-                }
-                .buttonStyle(
-                    OptionGlassButtonStyle(
-                        strokeColor: ThemeTokens.colors.ink.opacity(0.3),
-                        shadowColor: ThemeTokens.colors.ink.opacity(0.12)
-                    )
-                )
+    @ViewBuilder
+    private func destination(for destination: AppDestination, path: Binding<NavigationPath>) -> some View {
+        switch destination {
+        case .settings:
+            SettingsView()
+        case .sortVoice(let response):
+            SortView(transcriptResponse: response, source: "voice") {
+                path.wrappedValue = NavigationPath()
             }
-            .padding(.horizontal, 18)
-            .padding(.top, 14)
-            .padding(.bottom, 16)
-
-            Divider()
+        case .sortText(let fragment):
+            SortView(
+                transcriptResponse: TranscriptResponse(
+                    transcript: fragment,
+                    suggestedGlobe: .unsorted,
+                    suggestedPointers: [],
+                    confidence: 0.0
+                ),
+                source: "text"
+            ) {
+                path.wrappedValue = NavigationPath()
+                viewModel.draftEntry = ""
+            }
+        case .pointerCloud:
+            PointerCloudView()
+        case .globeDetail(let tone):
+            GlobeDetailView(tone: tone) {
+                selectedTab = .capture
+            } onSelect: { entry in
+                selectedEntry = entry
+            }
+            .navigationTransition(.zoom(sourceID: tone, in: globeTransition))
+        case .constellation:
+            ConstellationView()
+        case .askLedger:
+            AskLedgerView()
         }
     }
 
@@ -235,23 +195,20 @@ struct ContentView: View {
                 do {
                     let response = try await viewModel.transcribeAudio(fileURL: audioURL)
                     recordingManager.reset()
-                    navigationPath.append(AppDestination.sortVoice(response))
+                    // Sort in whichever tab the recording started from.
+                    if selectedTab == .capture {
+                        writePath.append(AppDestination.sortVoice(response))
+                    } else {
+                        homePath.append(AppDestination.sortVoice(response))
+                    }
                 } catch {
                     recordingManager.reset()
-                    recordingError = "Couldn't process recording. Try again."
+                    recordingError = "Couldn\u{2019}t process recording. Try again."
                 }
             }
 
         case .processing, .done:
             break
-        }
-    }
-
-    private var headerSubtitle: String {
-        switch selectedTab {
-        case .home, .ask: return ""
-        case .capture: return "Write what\u{2019}s true. Sort it after."
-        case .entries: return "Your fragments, kept visible."
         }
     }
 }

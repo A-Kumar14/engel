@@ -19,8 +19,8 @@ struct OnboardingView: View {
             .tabViewStyle(.page(indexDisplayMode: .always))
 
             bottomBar
-                .padding(.horizontal, 24)
-                .padding(.bottom, 48)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 16)
         }
         .background(Color(.systemBackground))
     }
@@ -31,34 +31,16 @@ struct OnboardingView: View {
         VStack(spacing: 32) {
             Spacer()
 
-            // Two circles representing the globes
-            HStack(spacing: -20) {
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [ThemeTokens.colors.green.opacity(0.9), ThemeTokens.colors.greenDeep],
-                            center: .topLeading,
-                            startRadius: 5,
-                            endRadius: 60
-                        )
-                    )
-                    .frame(width: 100, height: 100)
-
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [ThemeTokens.colors.red.opacity(0.9), ThemeTokens.colors.redDeep],
-                            center: .topLeading,
-                            startRadius: 5,
-                            endRadius: 60
-                        )
-                    )
-                    .frame(width: 100, height: 100)
+            // The two globes, breathing as they do on Home
+            HStack(spacing: -24) {
+                EngelField(tone: .green, size: 130)
+                EngelField(tone: .red, size: 130)
             }
+            .accessibilityHidden(true)
 
             VStack(spacing: 14) {
                 Text("Engel")
-                    .font(.title.bold())
+                    .font(.largeTitle.bold())
                     .foregroundStyle(ThemeTokens.colors.ink)
 
                 Text("A green globe for what gives you energy.\nA red globe for what weighs you down.")
@@ -86,7 +68,7 @@ struct OnboardingView: View {
             }
 
             VStack(spacing: 8) {
-                Text("The Daily Loop")
+                Text("The daily loop")
                     .font(.title.bold())
                     .foregroundStyle(ThemeTokens.colors.ink)
 
@@ -134,50 +116,34 @@ struct OnboardingView: View {
     // MARK: - Bottom bar
 
     private var bottomBar: some View {
-        HStack {
-            if page > 0 {
-                Button {
-                    withAnimation { page -= 1 }
-                } label: {
-                    Text("Back")
-                        .font(.footnote)
-                        .foregroundStyle(ThemeTokens.colors.inkDim)
+        GlassEffectContainer(spacing: 10) {
+            HStack(spacing: 10) {
+                if page > 0 {
+                    Button("Back", systemImage: "chevron.left") {
+                        withAnimation(.smooth) { page -= 1 }
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .transition(.scale.combined(with: .opacity))
                 }
-                .buttonStyle(.plain)
-            }
 
-            Spacer()
-
-            if page < 2 {
                 Button {
-                    withAnimation { page += 1 }
+                    if page < 2 {
+                        withAnimation(.smooth) { page += 1 }
+                    } else {
+                        onComplete()
+                    }
                 } label: {
-                    Text("Next")
-                        .font(.headline)
-                        .foregroundStyle(ThemeTokens.colors.bgElevated)
-                        .padding(.horizontal, 28)
-                        .padding(.vertical, 14)
-                        .background(
-                            Capsule().fill(ThemeTokens.colors.ink)
-                        )
+                    Text(page < 2 ? "Continue" : "Get started")
+                        .contentTransition(.opacity)
+                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.plain)
-            } else {
-                Button {
-                    onComplete()
-                } label: {
-                    Text("Get Started")
-                        .font(.headline)
-                        .foregroundStyle(ThemeTokens.colors.bgElevated)
-                        .padding(.horizontal, 28)
-                        .padding(.vertical, 14)
-                        .background(
-                            Capsule().fill(ThemeTokens.colors.ink)
-                        )
-                }
-                .buttonStyle(.plain)
+                .buttonStyle(.glassProminent)
             }
+            .controlSize(.large)
+            .buttonBorderShape(.capsule)
         }
+        .animation(.smooth, value: page)
     }
 
     // MARK: - Components

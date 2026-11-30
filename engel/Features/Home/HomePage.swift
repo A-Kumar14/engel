@@ -34,6 +34,8 @@ struct HomePage: View {
     let viewModel: HomeViewModel
     let recordingManager: RecordingManager
     let recordingError: String?
+    /// Shared with the globe detail destination for the zoom transition.
+    let transitionNamespace: Namespace.ID
     let onRecordTap: () -> Void
 
     private var greenCount: Int { greenEntries.count }
@@ -41,73 +43,44 @@ struct HomePage: View {
     private var unsortedCount: Int { unsortedEntries.count }
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 0) {
-                    homeGreeting
-                        .padding(.top, 8)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                homeGreeting
 
-                    // Two breathing fields, side by side
-                    HStack(spacing: 20) {
-                        EngelField(tone: .green, size: 160)
-                            .onTapGesture {
-                                navigationPath.append(AppDestination.globeDetail(.green))
-                            }
-                        EngelField(tone: .red, size: 160)
-                            .onTapGesture {
-                                navigationPath.append(AppDestination.globeDetail(.red))
-                            }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 36)
+                // Two breathing fields, side by side. Each zooms into its globe.
+                HStack(spacing: 20) {
+                    globeField(.green)
+                    globeField(.red)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 32)
 
-                    // Counts in mono, green-ink + red-ink
-                    countsRow
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.top, 18)
+                countsRow
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.top, 16)
 
-                    // Noticing card (this week's insight)
+                VStack(spacing: 12) {
                     if let insight = viewModel.currentInsight {
                         noticingCard(insight)
-                            .padding(.top, 28)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
 
-                    // Sort queue row
                     if unsortedCount > 0 {
                         sortQueueRow
-                            .padding(.top, viewModel.currentInsight == nil ? 28 : 14)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 18)
+                .padding(.top, 28)
+                .animation(.smooth, value: unsortedCount > 0)
+                .animation(.smooth, value: viewModel.currentInsight?.id)
             }
-
-            Spacer(minLength: 0)
-
-            VStack(spacing: 10) {
-                Button { selectedTab = .capture } label: {
-                    Text("Write")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 56)
-                        .foregroundStyle(ThemeTokens.colors.bg)
-                        .background(
-                            RoundedRectangle(cornerRadius: 15, style: .continuous)
-                                .fill(ThemeTokens.colors.ink)
-                        )
-                }
-                .buttonStyle(.plain)
-
-                recordButtonFull
-
-                if let recordingError {
-                    Text(recordingError)
-                        .font(.footnote)
-                        .foregroundStyle(ThemeTokens.colors.red)
-                        .multilineTextAlignment(.center)
-                }
-            }
-            .padding(.horizontal, 18)
-            .padding(.bottom, 110)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 24)
+        }
+        // Actions sit in the safe area so scrolled content never slides under them.
+        .safeAreaInset(edge: .bottom) {
+            actions
         }
         .task {
             await viewModel.pollHealth()
@@ -119,6 +92,19 @@ struct HomePage: View {
                 context: modelContext
             )
         }
+    }
+
+    // MARK: - Globes
+
+    private func globeField(_ tone: GlobeTone) -> some View {
+        Button {
+            navigationPath.append(AppDestination.globeDetail(tone))
+        } label: {
+            EngelField(tone: tone == .green ? .green : .red, size: 160)
+        }
+        .buttonStyle(.plain)
+        .matchedTransitionSource(id: tone, in: transitionNamespace)
+        .accessibilityLabel(tone == .green ? "Green globe" : "Red globe")
     }
 
     // MARK: - Greeting
@@ -165,133 +151,99 @@ struct HomePage: View {
     private var countsRow: some View {
         HStack(spacing: 10) {
             Text("\(greenCount) green")
-                .font(.footnote)
                 .foregroundStyle(ThemeTokens.colors.greenInk)
+                .contentTransition(.numericText(value: Double(greenCount)))
             Text("\u{00B7}")
-                .font(.footnote)
                 .foregroundStyle(ThemeTokens.colors.inkFaint)
             Text("\(redCount) red")
-                .font(.footnote)
                 .foregroundStyle(ThemeTokens.colors.redInk)
+                .contentTransition(.numericText(value: Double(redCount)))
         }
+        .font(.subheadline.weight(.medium))
+        .animation(.snappy, value: greenCount)
+        .animation(.snappy, value: redCount)
     }
 
-    // MARK: - Noticing card
+    // MARK: - Cards
 
     private func noticingCard(_ insight: SDInsight) -> some View {
         Button {
             navigationPath.append(AppDestination.constellation)
         } label: {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text("Noticing")
-                    .font(.caption2)
-                    .foregroundStyle(ThemeTokens.colors.inkFaint)
-
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
                 Text(insight.title)
                     .font(.body)
-                    .foregroundStyle(ThemeTokens.colors.ink)
-                    .lineSpacing(4)
+                    .foregroundStyle(.primary)
                     .multilineTextAlignment(.leading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(18)
-            .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(ThemeTokens.colors.bgElevated)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .stroke(ThemeTokens.colors.line, lineWidth: 1)
-                    )
-            )
+            .padding(16)
+            .background(.fill.quinary, in: .rect(cornerRadius: 20))
         }
         .buttonStyle(.plain)
     }
 
-    // MARK: - Sort queue row
-
     private var sortQueueRow: some View {
         Button {
-            selectedTab = .entries
             globeFilter = .unsorted
+            selectedTab = .entries
         } label: {
             HStack(spacing: 12) {
                 SoftPulsingDot()
 
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text("\(unsortedCount) waiting to sort")
+                        .font(.body)
+                        .foregroundStyle(.primary)
+                        .contentTransition(.numericText(value: Double(unsortedCount)))
+                    Text("Whenever you\u{2019}re ready")
                         .font(.footnote)
-                        .foregroundStyle(ThemeTokens.colors.ink)
-                    Text("Whenever you\u{2019}re ready \u{2014} no rush")
-                        .font(.caption)
-                        .foregroundStyle(ThemeTokens.colors.inkFaint)
+                        .foregroundStyle(.secondary)
                 }
 
                 Spacer()
 
                 Image(systemName: "chevron.right")
-                    .font(.caption)
-                    .foregroundStyle(ThemeTokens.colors.inkFaint)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
             }
             .padding(16)
-            .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(ThemeTokens.colors.bgElevated)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .stroke(ThemeTokens.colors.line, lineWidth: 1)
-                    )
-            )
+            .background(.fill.quinary, in: .rect(cornerRadius: 20))
         }
         .buttonStyle(.plain)
     }
 
-    // MARK: - Full-width action buttons
+    // MARK: - Actions
 
-    private var recordButtonFull: some View {
-        Button {
-            onRecordTap()
-        } label: {
-            HStack(spacing: 10) {
-                recordButtonLabel
+    private var actions: some View {
+        VStack(spacing: 10) {
+            if let recordingError {
+                Text(recordingError)
+                    .font(.footnote)
+                    .foregroundStyle(ThemeTokens.colors.red)
+                    .multilineTextAlignment(.center)
+                    .transition(.opacity)
             }
-            .frame(maxWidth: .infinity, minHeight: 56)
-            .foregroundStyle(ThemeTokens.colors.bg)
-            .background(
-                RoundedRectangle(cornerRadius: 15, style: .continuous)
-                    .fill(isRecordingProcessing
-                          ? ThemeTokens.colors.inkDim
-                          : ThemeTokens.colors.ink)
-            )
+
+            HStack(spacing: 10) {
+                Button {
+                    selectedTab = .capture
+                } label: {
+                    Label("Write", systemImage: "square.and.pencil")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glassProminent)
+
+                RecordButton(state: recordingManager.state, action: onRecordTap)
+            }
+            .controlSize(.large)
+            .buttonBorderShape(.capsule)
         }
-        .buttonStyle(.plain)
-        .disabled(isRecordingProcessing)
-    }
-
-    private var isRecordingProcessing: Bool {
-        recordingManager.state == .processing
-    }
-
-    @ViewBuilder
-    private var recordButtonLabel: some View {
-        if case .recording(let seconds) = recordingManager.state {
-            Image(systemName: "stop.fill")
-                .font(.body)
-            Text(formatTime(seconds))
-                .font(.headline)
-                .monospacedDigit()
-        } else if isRecordingProcessing {
-            ProgressView().tint(ThemeTokens.colors.bg)
-            Text("Processing")
-                .font(.headline)
-        } else {
-            Text("Record a fragment")
-                .font(.headline)
-        }
-    }
-
-    private func formatTime(_ seconds: Int) -> String {
-        let m = seconds / 60
-        let s = seconds % 60
-        return String(format: "%d:%02d", m, s)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 8)
+        .animation(.smooth, value: recordingError)
     }
 }

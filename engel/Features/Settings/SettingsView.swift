@@ -9,7 +9,6 @@ import SwiftUI
 import SwiftData
 
 struct SettingsView: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.modelContext) private var modelContext
 
@@ -24,229 +23,88 @@ struct SettingsView: View {
 
     @State private var showClearConfirmation = false
 
+    /// System / Light / Dark, mapped onto the two stored appearance flags.
+    private enum Appearance: Hashable { case system, light, dark }
+
+    private var appearance: Binding<Appearance> {
+        Binding {
+            usesSystemSettings ? .system : (isDarkModeEnabled ? .dark : .light)
+        } set: { newValue in
+            usesSystemSettings = newValue == .system
+            if newValue != .system { isDarkModeEnabled = newValue == .dark }
+        }
+    }
+
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            LazyVStack(alignment: .leading, spacing: 0) {
-
-                // MARK: - Appearance
-
-                sectionLabel("Appearance")
-
-                settingsCard {
-                    settingsToggleRow(
-                        title: "Match system",
-                        detail: usesSystemSettings
-                            ? "Follows your iPhone appearance"
-                            : "Manual control enabled",
-                        isOn: $usesSystemSettings
-                    )
-
-                    hairline
-
-                    settingsToggleRow(
-                        title: "Dark mode",
-                        detail: usesSystemSettings
-                            ? "Controlled by system"
-                            : (isDarkModeEnabled ? "Always dark" : "Always light"),
-                        isOn: $isDarkModeEnabled
-                    )
-                    .disabled(usesSystemSettings)
-                    .opacity(usesSystemSettings ? 0.5 : 1)
-                }
-
-                sectionHint("When system settings is on, the app follows your iPhone appearance automatically.")
-
-                // MARK: - Your data
-
-                sectionLabel("Your data")
-
-                settingsCard {
-                    settingsValueRow(title: "Entries", value: "\(entries.count)")
-                    hairline
-                    settingsValueRow(title: "Insights", value: "\(insights.count)")
-                    hairline
-                    settingsValueRow(title: "Unique tags", value: "\(uniquePointerCount)")
-                }
-
-                // MARK: - Export
-
-                sectionLabel("Export")
-
-                settingsCard {
-                    ShareLink(item: exportText) {
-                        settingsChevronRow(
-                            title: "Export all entries",
-                            detail: "Share as Markdown",
-                            icon: "square.and.arrow.up"
-                        )
-                    }
-                    .buttonStyle(.plain)
-
-                    hairline
-
-                    ShareLink(item: exportJSON) {
-                        settingsChevronRow(
-                            title: "Export as JSON",
-                            detail: "Raw, portable, archivable",
-                            icon: "doc.text"
-                        )
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                sectionHint("Export is one tap. Always yours.")
-
-                // MARK: - About
-
-                sectionLabel("About")
-
-                settingsCard {
-                    settingsValueRow(title: "Version", value: "1.0.0")
-
-                    hairline
-
-                    Button {
-                        guard let url = URL(string: "https://engelapp.com/privacy") else { return }
-                        openURL(url)
-                    } label: {
-                        settingsChevronRow(
-                            title: "Privacy policy",
-                            detail: nil,
-                            icon: "chevron.right"
-                        )
-                    }
-                    .buttonStyle(.plain)
-
-                    hairline
-
-                    Button {
-                        hasCompletedOnboarding = false
-                    } label: {
-                        settingsChevronRow(
-                            title: "Replay onboarding",
-                            detail: nil,
-                            icon: "chevron.right"
-                        )
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                // MARK: - Danger zone
-
-                sectionLabel("Danger zone")
-
-                settingsCard {
-                    Button {
-                        showClearConfirmation = true
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text("Clear all data")
-                                    .font(.body)
-                                    .foregroundStyle(Color(red: 0.784, green: 0.188, blue: 0.188))
-                                Text("Deletes entries and insights")
-                                    .font(.footnote)
-                                    .foregroundStyle(Color(red: 0.784, green: 0.188, blue: 0.188).opacity(0.7))
-                            }
-                            Spacer()
-                            Image(systemName: "trash")
-                                .font(.subheadline)
-                                .foregroundStyle(Color(red: 0.784, green: 0.188, blue: 0.188))
-                        }
-                        .frame(minHeight: 56)
-                        .padding(.horizontal, 16)
-                    }
-                    .buttonStyle(.plain)
-
-                    #if DEBUG
-                    hairline
-
-                    Button {
-                        loadSampleData()
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text("Load sample data")
-                                    .font(.body)
-                                    .foregroundStyle(ThemeTokens.colors.green)
-                                Text("18 entries, 3 insights")
-                                    .font(.footnote)
-                                    .foregroundStyle(ThemeTokens.colors.inkDim)
-                            }
-                            Spacer()
-                            Image(systemName: "tray.and.arrow.down")
-                                .font(.subheadline)
-                                .foregroundStyle(ThemeTokens.colors.green)
-                        }
-                        .frame(minHeight: 56)
-                        .padding(.horizontal, 16)
-                    }
-                    .buttonStyle(.plain)
-
-                    hairline
-
-                    settingsToggleRow(
-                        title: "Use mock transcription",
-                        detail: useMockTranscription
-                            ? "Recordings return a fake transcript"
-                            : "Recordings hit the real backend",
-                        isOn: $useMockTranscription
-                    )
-
-                    hairline
-
-                    apiBaseURLRow
-                    #endif
-                }
-
-                sectionHint("Data deletion can\u{2019}t be undone. There is no server-side backup.")
-
-                // MARK: - Footer
-
-                VStack(spacing: 8) {
-                    Text("Authority stays with the human.")
-                        .font(.footnote)
-                        .foregroundStyle(ThemeTokens.colors.inkDim)
-
-                    Text("Engel")
-                        .font(.caption2)
-                        .foregroundStyle(ThemeTokens.colors.inkFaint)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 32)
-                .padding(.bottom, 48)
-            }
-            .padding(.horizontal, 18)
-        }
-        .background(Color(.systemBackground))
-        .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                HStack(spacing: 14) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "chevron.left")
-                            .font(.headline)
-                            .foregroundStyle(ThemeTokens.colors.ink)
-                            .frame(width: 44, height: 44)
-                            .background(
-                                Circle()
-                                    .fill(Color(.secondarySystemBackground))
-                                    .overlay(
-                                        Circle()
-                                            .stroke(ThemeTokens.colors.line, lineWidth: 1)
-                                    )
-                            )
-                    }
-                    .buttonStyle(.plain)
-
-                    Text("Settings")
-                        .font(.title.bold())
-                        .foregroundStyle(ThemeTokens.colors.ink)
+        Form {
+            Section {
+                Picker("Appearance", selection: appearance.animation(.smooth)) {
+                    Text("System").tag(Appearance.system)
+                    Text("Light").tag(Appearance.light)
+                    Text("Dark").tag(Appearance.dark)
                 }
             }
+
+            Section("Your data") {
+                LabeledContent("Entries", value: "\(entries.count)")
+                LabeledContent("Insights", value: "\(insights.count)")
+                LabeledContent("Unique tags", value: "\(uniquePointerCount)")
+            }
+
+            Section {
+                ShareLink(item: exportText) {
+                    Label("Export all entries", systemImage: "square.and.arrow.up")
+                }
+                ShareLink(item: exportJSON) {
+                    Label("Export as JSON", systemImage: "doc.text")
+                }
+            } header: {
+                Text("Export")
+            } footer: {
+                Text("Export is one tap. Always yours.")
+            }
+
+            Section("About") {
+                LabeledContent("Version", value: "1.0.0")
+                Button("Privacy policy") {
+                    guard let url = URL(string: "https://engelapp.com/privacy") else { return }
+                    openURL(url)
+                }
+                Button("Replay onboarding") {
+                    hasCompletedOnboarding = false
+                }
+            }
+
+            Section {
+                Button("Clear all data", systemImage: "trash", role: .destructive) {
+                    showClearConfirmation = true
+                }
+            } footer: {
+                Text("Data deletion can\u{2019}t be undone. There is no server-side backup.")
+            }
+
+            #if DEBUG
+            Section("Developer") {
+                Button("Load sample data", systemImage: "tray.and.arrow.down", action: loadSampleData)
+                Toggle("Use mock transcription", isOn: $useMockTranscription)
+                TextField("API base URL", text: $apiBaseURL, prompt: Text(BackendClient.defaultBaseURLString))
+                    .keyboardType(.URL)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .submitLabel(.done)
+            }
+            #endif
+
+            Section {
+            } footer: {
+                Text("Authority stays with the human.")
+                    .frame(maxWidth: .infinity)
+            }
         }
+        .scrollContentBackground(.hidden)
+        .background(ThemeTokens.colors.bg)
+        .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.large)
         .alert("Clear all data?", isPresented: $showClearConfirmation) {
             Button("Clear", role: .destructive) {
                 clearAllData()
@@ -255,120 +113,6 @@ struct SettingsView: View {
         } message: {
             Text("This will delete all entries and insights. Cannot be undone.")
         }
-    }
-
-    // MARK: - Card components
-
-    private func sectionLabel(_ title: String) -> some View {
-        Text(title)
-            .font(.caption2)
-            .foregroundStyle(ThemeTokens.colors.inkDim)
-            .padding(.top, 28)
-            .padding(.bottom, 10)
-            .padding(.leading, 4)
-    }
-
-    private func sectionHint(_ text: String) -> some View {
-        Text(text)
-            .font(.footnote)
-            .foregroundStyle(ThemeTokens.colors.inkDim)
-            .padding(.top, 8)
-            .padding(.leading, 4)
-    }
-
-    private func settingsCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        VStack(spacing: 0) {
-            content()
-        }
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Color(.secondarySystemBackground))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .stroke(ThemeTokens.colors.line, lineWidth: 1)
-                )
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-
-    private var hairline: some View {
-        Rectangle()
-            .fill(ThemeTokens.colors.line.opacity(0.4))
-            .frame(height: 1)
-            .padding(.horizontal, 16)
-    }
-
-    // MARK: - Row components
-
-    private var apiBaseURLRow: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("API base URL")
-                .font(.body)
-                .foregroundStyle(ThemeTokens.colors.ink)
-            TextField(BackendClient.defaultBaseURLString, text: $apiBaseURL)
-                .font(.footnote)
-                .foregroundStyle(ThemeTokens.colors.inkDim)
-                .keyboardType(.URL)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .submitLabel(.done)
-        }
-        .frame(minHeight: 56)
-        .padding(.horizontal, 16)
-    }
-
-    private func settingsToggleRow(title: String, detail: String, isOn: Binding<Bool>) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(.body)
-                    .foregroundStyle(ThemeTokens.colors.ink)
-                Text(detail)
-                    .font(.footnote)
-                    .foregroundStyle(ThemeTokens.colors.inkDim)
-            }
-            Spacer()
-            Toggle("", isOn: isOn)
-                .labelsHidden()
-                .tint(ThemeTokens.colors.green)
-        }
-        .frame(minHeight: 56)
-        .padding(.horizontal, 16)
-    }
-
-    private func settingsValueRow(title: String, value: String) -> some View {
-        HStack {
-            Text(title)
-                .font(.body)
-                .foregroundStyle(ThemeTokens.colors.ink)
-            Spacer()
-            Text(value)
-                .font(.subheadline)
-                .foregroundStyle(ThemeTokens.colors.inkDim)
-        }
-        .frame(minHeight: 56)
-        .padding(.horizontal, 16)
-    }
-
-    private func settingsChevronRow(title: String, detail: String?, icon: String) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(.body)
-                    .foregroundStyle(ThemeTokens.colors.ink)
-                if let detail {
-                    Text(detail)
-                        .font(.footnote)
-                        .foregroundStyle(ThemeTokens.colors.inkDim)
-                }
-            }
-            Spacer()
-            Image(systemName: icon)
-                .font(.footnote)
-                .foregroundStyle(ThemeTokens.colors.inkDim)
-        }
-        .frame(minHeight: 56)
-        .padding(.horizontal, 16)
     }
 
     // MARK: - Sample data

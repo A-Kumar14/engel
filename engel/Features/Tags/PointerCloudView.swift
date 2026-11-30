@@ -40,27 +40,16 @@ struct PointerCloudView: View {
             VStack(alignment: .leading, spacing: 18) {
                 Text("All tags across your entries. Tap to remove a tag from every entry that uses it.")
                     .font(.footnote)
-                    .foregroundStyle(ThemeTokens.colors.inkDim)
+                    .foregroundStyle(.secondary)
 
                 if cachedPointerCounts.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("No tags yet")
-                            .font(.callout.weight(.semibold))
-                            .foregroundStyle(ThemeTokens.colors.ink.opacity(0.9))
-
-                        Text("Tags are added during the Sort step after capturing a fragment.")
-                            .font(.subheadline)
-                            .foregroundStyle(ThemeTokens.colors.inkDim)
-                    }
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color(.secondarySystemBackground))
+                    ContentUnavailableView(
+                        "No tags yet",
+                        systemImage: "tag",
+                        description: Text("Tags are added during the Sort step after capturing a fragment.")
+                    )
                 } else {
-                    LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: 110), spacing: 10)],
-                        alignment: .leading,
-                        spacing: 10
-                    ) {
+                    WrappingHStack(spacing: 8) {
                         ForEach(cachedPointerCounts, id: \.tag) { item in
                             pointerBubble(tag: item.tag, count: item.count)
                         }
@@ -71,6 +60,8 @@ struct PointerCloudView: View {
             .padding(.top, 24)
             .padding(.bottom, 48)
         }
+        .animation(.smooth, value: cachedPointerCounts.map(\.tag))
+        .background(ThemeTokens.colors.bg)
         .navigationTitle("Tags")
         .navigationBarTitleDisplayMode(.large)
         .task(id: cacheToken) {
@@ -96,18 +87,14 @@ struct PointerCloudView: View {
         } label: {
             HStack(spacing: 6) {
                 Text("#\(tag)")
-                    .font(.caption)
                 Text("\(count)")
-                    .font(.caption2)
                     .foregroundStyle(.secondary)
+                    .monospacedDigit()
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(
-                Capsule().fill(Color(.secondarySystemBackground))
-            )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .tint(.primary)
     }
 
     private func removeTag(_ tag: String) {

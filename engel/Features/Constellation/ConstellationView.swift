@@ -9,7 +9,6 @@ import SwiftUI
 import SwiftData
 
 struct ConstellationView: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
 
     @Query(sort: \SDEntry.createdAt, order: .reverse) private var allEntries: [SDEntry]
@@ -45,7 +44,6 @@ struct ConstellationView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            topBar
             globeCanvas
             legend
 
@@ -56,7 +54,11 @@ struct ConstellationView: View {
             }
         }
         .background(Color.black.ignoresSafeArea())
-        .navigationBarHidden(true)
+        .navigationTitle("Constellation")
+        .navigationSubtitle("Your fragments, linked")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        .environment(\.colorScheme, .dark)
         .overlay(alignment: .bottom) {
             if let selectedID = selectedEntryID,
                let entry = displayEntries.first(where: { $0.persistentModelID == selectedID }) {
@@ -72,46 +74,12 @@ struct ConstellationView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(.spring(response: 0.45, dampingFraction: 0.78), value: selectedEntryID)
+        .animation(.smooth, value: selectedEntryID)
         .onAppear {
             withAnimation(.easeOut(duration: 0.8).delay(0.5)) {
                 patternsRevealed = true
             }
         }
-    }
-
-    // MARK: - Top Bar
-
-    private var topBar: some View {
-        HStack(spacing: 12) {
-            Button {
-                dismiss()
-            } label: {
-                Image(systemName: "chevron.left")
-                    .font(.callout)
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .overlay(
-                        Circle()
-                            .stroke(.white.opacity(0.12), lineWidth: 1)
-                    )
-            }
-            .buttonStyle(.plain)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Constellation")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.5))
-                Text("Your fragments, linked")
-                    .font(.title3)
-                    .foregroundStyle(.white)
-            }
-
-            Spacer()
-        }
-        .padding(.top, 60)
-        .padding(.horizontal, 18)
-        .padding(.bottom, 14)
     }
 
     // MARK: - Globe Canvas

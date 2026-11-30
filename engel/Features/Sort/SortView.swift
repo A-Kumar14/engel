@@ -56,210 +56,161 @@ struct SortView: View {
     private var isTextPath: Bool { source == "text" }
 
     var body: some View {
-        if savedEntry != nil {
-            echoesView
-        } else {
-            sortView
+        Group {
+            if savedEntry != nil {
+                echoesView
+                    .transition(.blurReplace)
+            } else {
+                sortView
+                    .transition(.blurReplace)
+            }
         }
+        .animation(.smooth, value: savedEntry != nil)
+        .background(ThemeTokens.colors.bg)
+        .navigationTitle(savedEntry == nil ? "Sort" : "Saved")
+        .navigationSubtitle(savedEntry == nil
+            ? (isTextPath ? "Place it where it belongs." : "The sort is the practice. Decide.")
+            : "")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(savedEntry != nil)
     }
 
     // MARK: - Sort view (pre-save)
 
     private var sortView: some View {
-        ScrollView(showsIndicators: false) {
+        ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                // Header
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Sort")
-                        .font(.title2.bold())
-                        .foregroundStyle(ThemeTokens.colors.ink)
-
-                    Text(isTextPath ? "Place it where it belongs." : "The sort is the practice. Decide.")
-                        .font(.footnote)
-                        .foregroundStyle(ThemeTokens.colors.inkDim)
-                }
-
-                // Fragment text
                 Text(transcriptResponse.transcript)
                     .font(.title3)
-                    .foregroundStyle(ThemeTokens.colors.ink.opacity(0.88))
+                    .foregroundStyle(.primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 8)
 
-                // Low confidence warning — only meaningful when AI actually ran
+                // Low confidence warning, only meaningful when AI actually ran
                 if !isTextPath && transcriptResponse.confidence < 0.7 {
-                    Text("Low confidence \u{00B7} review carefully")
-                        .font(.caption)
-                        .foregroundStyle(ThemeTokens.colors.inkDim)
+                    Label("Low confidence. Review carefully.", systemImage: "exclamationmark.circle")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
 
-                // Globe assignment
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Assign to globe")
-                        .font(.caption)
-                        .foregroundStyle(ThemeTokens.colors.inkDim)
-
-                    HStack(spacing: 12) {
-                        globeButton(label: "Green", globe: .green, color: ThemeTokens.colors.green)
-                        globeButton(label: "Mixed", globe: .mixed, color: ThemeTokens.colors.inkDim)
-                        globeButton(label: "Red", globe: .red, color: ThemeTokens.colors.red)
-                    }
-                }
-
-                // Skip link
-                Button {
-                    onDone()
-                } label: {
-                    Text("Skip for now")
-                        .font(.subheadline)
-                        .foregroundStyle(ThemeTokens.colors.inkDim)
-                        .underline()
-                }
-                .buttonStyle(.plain)
-
-                // Tags note
-                Text("Tags are assigned automatically after save.")
-                    .font(.footnote)
-                    .foregroundStyle(ThemeTokens.colors.inkFaint)
-
-                // Save button
-                Button {
-                    save()
-                } label: {
-                    Text("Save to globe")
                         .font(.headline)
-                        .frame(maxWidth: .infinity)
+
+                    GlassEffectContainer(spacing: 10) {
+                        HStack(spacing: 10) {
+                            globeButton(.green, tint: ThemeTokens.colors.greenInk)
+                            globeButton(.mixed, tint: ThemeTokens.colors.ink)
+                            globeButton(.red, tint: ThemeTokens.colors.redInk)
+                        }
+                        .controlSize(.large)
+                        .buttonBorderShape(.capsule)
+                    }
+
+                    Text("Tags are assigned automatically after save.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
-                .foregroundStyle(ThemeTokens.colors.bgElevated)
-                .padding(.vertical, 14)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(ThemeTokens.colors.ink)
-                )
-                .buttonStyle(.plain)
             }
-            .padding(.horizontal, 18)
-            .padding(.top, 24)
-            .padding(.bottom, 48)
+            .padding(.horizontal, 20)
+            .padding(.top, 16)
         }
-        .background(Color(.systemBackground))
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true)
+        .safeAreaInset(edge: .bottom) {
+            Button(action: save) {
+                Text("Save to globe")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glassProminent)
+            .controlSize(.large)
+            .buttonBorderShape(.capsule)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 8)
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Skip", action: onDone)
+            }
+        }
     }
 
     // MARK: - Echoes view (post-save)
 
     private var echoesView: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
-                // Saved confirmation
-                HStack(spacing: 8) {
-                    Circle()
-                        .fill(globeColor)
-                        .frame(width: 8, height: 8)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Label {
                     Text("Saved to \(selectedGlobe.title.lowercased()) globe.")
-                        .font(.caption)
-                        .foregroundStyle(ThemeTokens.colors.ink)
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(globeColor)
+                        .symbolEffect(.bounce, options: .nonRepeating, value: savedEntry != nil)
                 }
-                .padding(.top, 24)
+                .font(.headline)
 
-                // The saved fragment
                 Text(transcriptResponse.transcript)
                     .font(.body)
-                    .foregroundStyle(ThemeTokens.colors.ink.opacity(0.8))
+                    .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 16)
 
-                // Echoes section
                 if isLoadingEchoes {
                     ProgressView()
-                        .tint(ThemeTokens.colors.inkDim)
-                        .padding(.top, 28)
                         .frame(maxWidth: .infinity)
+                        .padding(.top, 12)
                 } else if !echoes.isEmpty {
                     echoCards
+                        .transition(.opacity.combined(with: .move(edge: .bottom)))
                 } else {
                     // Placeholder: too few entries or nothing similar
                     Text(placeholders[placeholderIndex])
                         .font(.footnote)
-                        .foregroundStyle(ThemeTokens.colors.inkDim)
-                        .padding(.top, 28)
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 12)
                 }
-
-                // Continue button
-                Button {
-                    onDone()
-                } label: {
-                    Text("Continue")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                }
-                .foregroundStyle(ThemeTokens.colors.bgElevated)
-                .padding(.vertical, 14)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(ThemeTokens.colors.ink)
-                )
-                .buttonStyle(.plain)
-                .padding(.top, 32)
             }
-            .padding(.horizontal, 18)
-            .padding(.bottom, 48)
+            .padding(.horizontal, 20)
+            .padding(.top, 16)
+            .animation(.smooth, value: echoes.count)
         }
-        .background(Color(.systemBackground))
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true)
-        .gesture(
-            DragGesture(minimumDistance: 60, coordinateSpace: .local)
-                .onEnded { value in
-                    if value.translation.height > 80 {
-                        onDone()
-                    }
-                }
-        )
+        .safeAreaInset(edge: .bottom) {
+            Button(action: onDone) {
+                Text("Continue")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glassProminent)
+            .controlSize(.large)
+            .buttonBorderShape(.capsule)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 8)
+        }
         .sheet(item: $detailEntry) { entry in
             NavigationStack {
                 EntryDetailView(entry: entry)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Done") { detailEntry = nil }
-                        }
-                    }
             }
+            .presentationDetents([.medium, .large])
         }
     }
 
     private var echoCards: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             Text("Echoes")
-                .font(.caption)
-                .foregroundStyle(ThemeTokens.colors.inkDim)
-                .padding(.top, 28)
+                .font(.headline)
+                .padding(.top, 12)
 
             ForEach(Array(echoes.enumerated()), id: \.offset) { _, echo in
                 Button {
                     detailEntry = echo.entry
                 } label: {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text("You wrote this \(relativeDate(echo.entry.createdAt)).")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(ThemeTokens.colors.ink)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
 
                         Text(echoExcerpt(echo.entry.content))
-                            .font(.footnote)
-                            .foregroundStyle(ThemeTokens.colors.inkDim)
-                            .lineSpacing(13 * 0.45)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(Color(.secondarySystemBackground))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .stroke(ThemeTokens.colors.line, lineWidth: 1)
-                            )
-                    )
+                    .background(.fill.quinary, in: .rect(cornerRadius: 16))
                 }
                 .buttonStyle(.plain)
             }
@@ -274,27 +225,21 @@ struct SortView: View {
 
     // MARK: - Globe button
 
-    private func globeButton(label: String, globe: GlobeType, color: Color) -> some View {
-        let isSelected = selectedGlobe == globe
-
-        return Button {
-            selectedGlobe = globe
-        } label: {
-            Text(label)
-                .font(.footnote.weight(.semibold))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .foregroundStyle(isSelected ? .white : ThemeTokens.colors.ink)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(isSelected ? color : .clear)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(isSelected ? color : ThemeTokens.colors.inkDim.opacity(0.4), lineWidth: 1)
-                )
+    /// The selected globe is a prominent glass capsule in its color; the others are plain glass.
+    @ViewBuilder
+    private func globeButton(_ globe: GlobeType, tint: Color) -> some View {
+        let label = Text(globe.title).frame(maxWidth: .infinity)
+        if selectedGlobe == globe {
+            Button { } label: { label }
+                .buttonStyle(.glassProminent)
+                .tint(tint)
+                .accessibilityAddTraits(.isSelected)
+        } else {
+            Button {
+                withAnimation(.snappy) { selectedGlobe = globe }
+            } label: { label }
+                .buttonStyle(.glass)
         }
-        .buttonStyle(.plain)
     }
 
     // MARK: - Save

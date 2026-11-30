@@ -60,13 +60,24 @@
 | Tags, timestamps, small labels | `.caption` |
 
 ## Buttons
-- Default height: `44pt`
-- Corner radius: `12pt`
-- Horizontal padding: `16pt`
-- Primary fill: `bg-elevated`
-- Border: `1pt` using `line`
-- Text: `ink`
-- Accent state may use green or red, never both in the same control
+System button styles only. No hand-drawn button backgrounds, borders or shadows.
+| Use | Style |
+| --- | --- |
+| One primary action per screen (Save, Continue, Write) | `.glassProminent`, `.controlSize(.large)`, capsule |
+| Secondary action next to it (Record, Stash, Back) | `.glass`, capsule |
+| Toolbar actions | Plain `Button` / `Menu` in `.toolbar`; the system draws the glass |
+| Small inline actions (tags, Add) | `.bordered`, `.controlSize(.small)`, capsule |
+| Destructive | `role: .destructive` in a `Form`, `Menu` or alert |
+| Tappable content (rows, cards, globes) | `.plain` |
+- Group neighbouring glass buttons in a `GlassEffectContainer`.
+- Selection among a few options: a segmented `Picker`, or glass buttons where the selected one is `.glassProminent` with a tint.
+- Navigation, titles and back buttons come from `NavigationStack`, never drawn by hand. Tabs are a system `TabView`.
+
+## Motion
+- System animations only: `.smooth` for layout and state, `.snappy` for small value changes.
+- Counts use `.contentTransition(.numericText())`; symbols use `.symbolEffect` and `.contentTransition(.symbolEffect(.replace))`.
+- Opening a globe uses the zoom navigation transition from its field.
+- Respect Reduce Motion; the system animations above already do.
 
 ## Inputs
 - Minimum height: `44pt`

@@ -5,61 +5,47 @@
 
 import SwiftUI
 
-// MARK: - Entry card
+// MARK: - Entry row
 
+/// One fragment in a plain list: globe and time, the text, then its tags.
 struct EntryCard: View {
     let entry: SDEntry
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(tintColor)
+                    .frame(width: 8, height: 8)
                 Text(entry.globeType.title)
-                    .font(.caption)
-                    .foregroundStyle(tintColor.opacity(0.88))
-
                 Spacer()
-
-                Text(entry.createdAt.formatted(date: .abbreviated, time: .shortened))
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
+                Text(entry.createdAt, format: .relative(presentation: .named))
             }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
 
             Text(entry.content)
                 .font(.body)
-                .foregroundStyle(.primary.opacity(0.92))
-                .lineLimit(4)
+                .foregroundStyle(.primary)
+                .lineLimit(3)
                 .multilineTextAlignment(.leading)
 
             if !entry.pointers.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(entry.pointers, id: \.self) { pointer in
-                            Text("#\(pointer)")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 5)
-                                .background(
-                                    Capsule()
-                                        .fill(.primary.opacity(0.08))
-                                )
-                        }
-                    }
-                }
+                Text(entry.pointers.map { "#\($0)" }.joined(separator: "  "))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
         }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(Color(.secondarySystemBackground))
-        )
+        .padding(.vertical, 4)
+        .contentShape(.rect)
     }
 
     private var tintColor: Color {
         switch entry.globeType {
         case .green: return ThemeTokens.colors.green
         case .red: return ThemeTokens.colors.red
-        case .mixed, .unsorted: return ThemeTokens.colors.inkDim
+        case .mixed, .unsorted: return ThemeTokens.colors.inkFaint
         }
     }
 }

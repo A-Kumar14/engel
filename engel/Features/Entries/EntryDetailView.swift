@@ -27,212 +27,64 @@ struct EntryDetailView: View {
     }
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
+        ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                // Globe badge + date
-                HStack {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(globeTint)
+                        .frame(width: 8, height: 8)
                     Text(isEditing ? editedGlobe.title : entry.globeType.title)
-                        .font(.caption)
-                        .foregroundStyle(globeTint.opacity(0.88))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(
-                            Capsule().fill(globeTint.opacity(0.12))
-                        )
-
                     Spacer()
-
                     Text(entry.createdAt.formatted(date: .abbreviated, time: .shortened))
-                        .font(.footnote)
-                        .foregroundStyle(.tertiary)
                 }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
 
-                // Content
                 if isEditing {
                     TextEditor(text: $editedContent)
                         .scrollContentBackground(.hidden)
                         .frame(minHeight: 160)
                         .font(.body)
-                        .foregroundStyle(ThemeTokens.colors.ink.opacity(0.92))
-                        .padding(12)
-                        .background(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .fill(Color(.secondarySystemBackground))
-                        )
+                        .padding(8)
+                        .background(.fill.quinary, in: .rect(cornerRadius: 16))
+                        .transition(.opacity)
+
+                    Picker("Globe", selection: $editedGlobe.animation(.snappy)) {
+                        Text("Green").tag(GlobeType.green)
+                        Text("Mixed").tag(GlobeType.mixed)
+                        Text("Red").tag(GlobeType.red)
+                    }
+                    .pickerStyle(.segmented)
                 } else {
                     Text(entry.content)
                         .font(.title3)
-                        .foregroundStyle(ThemeTokens.colors.ink.opacity(0.92))
+                        .foregroundStyle(.primary)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .transition(.opacity)
                 }
 
-                // Globe selector (edit mode)
-                if isEditing {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Globe")
-                            .font(.caption)
-                            .foregroundStyle(ThemeTokens.colors.inkDim)
-
-                        HStack(spacing: 10) {
-                            globeChip(label: "Green", globe: .green, color: ThemeTokens.colors.green)
-                            globeChip(label: "Mixed", globe: .mixed, color: ThemeTokens.colors.inkDim)
-                            globeChip(label: "Red", globe: .red, color: ThemeTokens.colors.red)
-                        }
-                    }
-                }
-
-                // Pointers
                 if isEditing || !entry.pointers.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Pointers")
-                            .font(.caption)
-                            .foregroundStyle(ThemeTokens.colors.inkDim)
-
-                        WrappingHStack(spacing: 8) {
-                            let pointerList = isEditing ? Array(editedPointers).sorted() : entry.pointers.sorted()
-                            ForEach(pointerList, id: \.self) { pointer in
-                                if isEditing {
-                                    Button {
-                                        editedPointers.remove(pointer)
-                                    } label: {
-                                        HStack(spacing: 4) {
-                                            Text("#\(pointer)")
-                                            Image(systemName: "xmark")
-                                                .font(.caption2.weight(.semibold))
-                                        }
-                                        .font(.caption)
-                                        .foregroundStyle(ThemeTokens.colors.ink)
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 6)
-                                        .background(
-                                            Capsule().fill(ThemeTokens.colors.ink.opacity(0.1))
-                                        )
-                                    }
-                                    .buttonStyle(.plain)
-                                } else {
-                                    Text("#\(pointer)")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 6)
-                                        .background(
-                                            Capsule().fill(.primary.opacity(0.08))
-                                        )
-                                }
-                            }
-
-                            if isEditing {
-                                if isAddingPointer {
-                                    HStack(spacing: 4) {
-                                        TextField("tag", text: $newPointerText)
-                                            .font(.caption)
-                                            .textFieldStyle(.plain)
-                                            .frame(width: 80)
-                                            .onSubmit { commitNewPointer() }
-
-                                        Button { commitNewPointer() } label: {
-                                            Image(systemName: "checkmark")
-                                                .font(.caption2.weight(.semibold))
-                                        }
-                                        .buttonStyle(.plain)
-                                    }
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 6)
-                                    .overlay(
-                                        Capsule()
-                                            .stroke(ThemeTokens.colors.inkDim.opacity(0.4), lineWidth: 1)
-                                    )
-                                } else {
-                                    Button { isAddingPointer = true } label: {
-                                        Text("+ add")
-                                            .font(.caption)
-                                            .foregroundStyle(ThemeTokens.colors.inkDim)
-                                            .padding(.horizontal, 10)
-                                            .padding(.vertical, 6)
-                                            .overlay(
-                                                Capsule()
-                                                    .stroke(ThemeTokens.colors.inkDim.opacity(0.4), lineWidth: 1)
-                                            )
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                        }
-                    }
+                    pointersSection
                 }
 
-                // Source
-                HStack(spacing: 6) {
-                    Image(systemName: entry.source == "voice" ? "mic.fill" : "pencil")
-                        .font(.caption)
-                    Text("Captured via \(entry.source)")
-                        .font(.footnote)
-                }
-                .foregroundStyle(.tertiary)
-
-                Spacer(minLength: 32)
-
-                // Action buttons
-                if isEditing {
-                    Button {
-                        saveEdits()
-                    } label: {
-                        Text("Save Changes")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                    }
-                    .foregroundStyle(ThemeTokens.colors.bgElevated)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(ThemeTokens.colors.ink)
-                    )
-                    .buttonStyle(.plain)
-
-                    Button {
-                        cancelEdits()
-                    } label: {
-                        Text("Cancel")
-                            .font(.footnote)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                    }
-                    .foregroundStyle(ThemeTokens.colors.inkDim)
-                    .buttonStyle(.plain)
-                } else {
-                    Button {
-                        isEditing = true
-                    } label: {
-                        Text("Edit")
-                            .font(.footnote.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                    }
-                    .foregroundStyle(ThemeTokens.colors.ink)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(ThemeTokens.colors.ink.opacity(0.3), lineWidth: 1)
-                    )
-                    .buttonStyle(.plain)
-
-                    Button {
-                        showDeleteConfirmation = true
-                    } label: {
-                        Text("Delete Entry")
-                            .font(.footnote)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                    }
-                    .foregroundStyle(ThemeTokens.colors.red)
-                    .buttonStyle(.plain)
-                }
+                Label("Captured via \(entry.source)", systemImage: entry.source == "voice" ? "mic" : "pencil")
+                    .font(.footnote)
+                    .foregroundStyle(.tertiary)
             }
-            .padding(.horizontal, 18)
-            .padding(.top, 24)
-            .padding(.bottom, 48)
+            .padding(.horizontal, 20)
+            .padding(.top, 16)
+            .padding(.bottom, 32)
+            .animation(.smooth, value: isEditing)
         }
-        .background(Color(.systemBackground))
+        .scrollDismissesKeyboard(.interactively)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar { toolbarContent }
+        .alert("Add tag", isPresented: $isAddingPointer) {
+            TextField("Tag", text: $newPointerText)
+                .textInputAutocapitalization(.never)
+            Button("Add", action: commitNewPointer)
+            Button("Cancel", role: .cancel) { newPointerText = "" }
+        }
         .alert("Delete this entry?", isPresented: $showDeleteConfirmation) {
             Button("Delete", role: .destructive) {
                 modelContext.delete(entry)
@@ -244,28 +96,73 @@ struct EntryDetailView: View {
         }
     }
 
-    // MARK: - Globe chip
+    // MARK: - Toolbar
 
-    private func globeChip(label: String, globe: GlobeType, color: Color) -> some View {
-        let isSelected = editedGlobe == globe
-        return Button {
-            editedGlobe = globe
-        } label: {
-            Text(label)
-                .font(.caption.weight(.semibold))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-                .foregroundStyle(isSelected ? .white : ThemeTokens.colors.ink)
-                .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(isSelected ? color : .clear)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(isSelected ? color : ThemeTokens.colors.inkDim.opacity(0.3), lineWidth: 1)
-                )
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        if isEditing {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel", systemImage: "xmark", action: cancelEdits)
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Save", systemImage: "checkmark", action: saveEdits)
+                    .buttonStyle(.glassProminent)
+            }
+        } else {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Done", systemImage: "xmark") { dismiss() }
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Menu("More", systemImage: "ellipsis") {
+                    Button("Edit", systemImage: "pencil") {
+                        withAnimation(.smooth) { isEditing = true }
+                    }
+                    Button("Delete entry", systemImage: "trash", role: .destructive) {
+                        showDeleteConfirmation = true
+                    }
+                }
+            }
         }
-        .buttonStyle(.plain)
+    }
+
+    // MARK: - Pointers
+
+    private var pointersSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Pointers")
+                .font(.headline)
+
+            WrappingHStack(spacing: 8) {
+                let pointerList = isEditing ? Array(editedPointers).sorted() : entry.pointers.sorted()
+                ForEach(pointerList, id: \.self) { pointer in
+                    if isEditing {
+                        Button {
+                            withAnimation(.snappy) { _ = editedPointers.remove(pointer) }
+                        } label: {
+                            Label("#\(pointer)", systemImage: "xmark")
+                                .labelStyle(TrailingIconLabelStyle())
+                        }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.small)
+                        .accessibilityLabel("Remove \(pointer)")
+                    } else {
+                        Text("#\(pointer)")
+                            .font(.subheadline)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(.fill.tertiary, in: .capsule)
+                    }
+                }
+
+                if isEditing {
+                    Button("Add", systemImage: "plus") { isAddingPointer = true }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.small)
+                }
+            }
+        }
     }
 
     // MARK: - Helpers
@@ -281,23 +178,37 @@ struct EntryDetailView: View {
 
     private func commitNewPointer() {
         let tag = newPointerText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        if !tag.isEmpty { editedPointers.insert(tag) }
+        if !tag.isEmpty {
+            withAnimation(.snappy) { _ = editedPointers.insert(tag) }
+        }
         newPointerText = ""
-        isAddingPointer = false
     }
 
     private func saveEdits() {
         entry.content = editedContent
         entry.globeType = editedGlobe
         entry.pointers = Array(editedPointers)
-        isEditing = false
+        withAnimation(.smooth) { isEditing = false }
     }
 
     private func cancelEdits() {
         editedContent = entry.content
         editedGlobe = entry.globeType
         editedPointers = Set(entry.pointers)
-        isEditing = false
+        withAnimation(.smooth) { isEditing = false }
+    }
+}
+
+// MARK: - Trailing icon label
+
+/// Title first, icon after, for removable tag buttons.
+struct TrailingIconLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 4) {
+            configuration.title
+            configuration.icon
+                .imageScale(.small)
+        }
     }
 }
 

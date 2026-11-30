@@ -121,17 +121,9 @@ struct ConstellationDrawer: View {
             }
         }
         .padding(18)
-        .background(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .environment(\.colorScheme, .dark)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(.white.opacity(0.12), lineWidth: 1)
-        )
-        .padding(.horizontal, 18)
-        .padding(.bottom, 34)
+        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .padding(.horizontal, 16)
+        .padding(.bottom, 16)
     }
 
     private func nodeColor(for entry: SDEntry) -> Color {

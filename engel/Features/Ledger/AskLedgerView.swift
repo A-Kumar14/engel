@@ -6,7 +6,6 @@
 import SwiftUI
 
 struct AskLedgerView: View {
-    @Environment(\.dismiss) private var dismiss
     @State private var viewModel = HomeViewModel()
     @State private var question = ""
     @State private var messages: [LedgerMessage] = []
@@ -28,120 +27,98 @@ struct AskLedgerView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            topBar
-
-            ScrollViewReader { proxy in
-                ScrollView(showsIndicators: false) {
-                    LazyVStack(alignment: .leading, spacing: 16) {
-                        if messages.isEmpty {
-                            emptyState
-                        }
-
-                        ForEach(messages) { message in
-                            messageRow(message)
-                                .id(message.id)
-                        }
-
-                        if isLoading {
-                            HStack(spacing: 8) {
-                                ProgressView()
-                                    .tint(ThemeTokens.colors.inkDim)
-                                Text("Reading the ledger.")
-                                    .font(.caption)
-                                    .foregroundStyle(ThemeTokens.colors.inkDim)
-                            }
-                            .padding(.horizontal, 18)
-                            .id("loading")
-                        }
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 20) {
+                    if messages.isEmpty {
+                        emptyState
+                            .transition(.opacity)
                     }
-                    .padding(.top, 20)
-                }
-                .onChange(of: messages.count) {
-                    if let last = messages.last {
-                        withAnimation {
-                            proxy.scrollTo(last.id, anchor: .bottom)
-                        }
+
+                    ForEach(messages) { message in
+                        messageRow(message)
+                            .id(message.id)
+                            .transition(.asymmetric(
+                                insertion: .move(edge: .bottom).combined(with: .opacity),
+                                removal: .opacity
+                            ))
                     }
-                }
-                .onChange(of: isLoading) {
+
                     if isLoading {
-                        withAnimation {
-                            proxy.scrollTo("loading", anchor: .bottom)
+                        HStack(spacing: 8) {
+                            ProgressView()
+                            Text("Reading the ledger")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
                         }
+                        .id("loading")
+                        .transition(.opacity)
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+                .animation(.smooth, value: messages.count)
+                .animation(.smooth, value: isLoading)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: messages.count) {
+                if let last = messages.last {
+                    withAnimation(.smooth) {
+                        proxy.scrollTo(last.id, anchor: .bottom)
+                    }
+                }
+            }
+            .onChange(of: isLoading) {
+                if isLoading {
+                    withAnimation(.smooth) {
+                        proxy.scrollTo("loading", anchor: .bottom)
                     }
                 }
             }
         }
         .safeAreaInset(edge: .bottom) {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 10) {
                 if showSuggestions {
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForEach(suggestionPrompts, id: \.self) { prompt in
-                            suggestionPill(prompt)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(suggestionPrompts, id: \.self) { prompt in
+                                Button(prompt) {
+                                    question = prompt
+                                    fieldFocus = false
+                                    send()
+                                }
+                                .buttonStyle(.glass)
+                                .buttonBorderShape(.capsule)
+                            }
                         }
+                        .padding(.horizontal, 20)
                     }
-                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    .scrollClipDisabled()
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-                inputCard
+
+                composer
+                    .padding(.horizontal, 16)
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 10)
-            .animation(.bouncy, value: showSuggestions)
+            .padding(.bottom, 8)
+            .animation(.smooth, value: showSuggestions)
         }
-        .background(Color(.systemBackground))
-        .navigationBarHidden(true)
-    }
-
-    // MARK: - Top bar
-
-    private var topBar: some View {
-        HStack(spacing: 14) {
-            Button {
-                dismiss()
-            } label: {
-                Image(systemName: "chevron.left")
-                    .font(.headline)
-                    .foregroundStyle(ThemeTokens.colors.ink)
-                    .frame(width: 44, height: 44)
-                    .background(
-                        Circle()
-                            .fill(Color(.secondarySystemBackground))
-                            .overlay(
-                                Circle()
-                                    .stroke(ThemeTokens.colors.line, lineWidth: 1)
-                            )
-                    )
-            }
-            .buttonStyle(.plain)
-
-            Text("Ask your ledger")
-                .font(.title.bold())
-                .foregroundStyle(ThemeTokens.colors.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-
-            Spacer()
-        }
-        .padding(.horizontal, 18)
-        .padding(.top, 14)
-        .padding(.bottom, 12)
+        .background(ThemeTokens.colors.bg)
+        .navigationTitle("Ask your ledger")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     // MARK: - Empty state
 
     private var emptyState: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             Text("Ask a question about your entries.")
-                .font(.footnote)
-                .foregroundStyle(ThemeTokens.colors.ink)
-
+                .font(.title3.weight(.semibold))
             Text("The ledger answers from what you have written. It does not advise, interpret, or comfort. It states what the data shows and stops.")
-                .font(.caption)
-                .foregroundStyle(ThemeTokens.colors.inkDim)
-                .lineSpacing(4)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
         }
-        .padding(.horizontal, 18)
+        .padding(.top, 24)
     }
 
     // MARK: - Message row
@@ -149,109 +126,59 @@ struct AskLedgerView: View {
     @ViewBuilder
     private func messageRow(_ message: LedgerMessage) -> some View {
         if message.isUser {
-            // User message — right aligned
+            // The question: a quiet bubble on the right, like a chat app
             HStack {
-                Spacer(minLength: 60)
+                Spacer(minLength: 48)
                 Text(message.text)
-                    .font(.footnote)
-                    .foregroundStyle(ThemeTokens.colors.bgElevated)
+                    .font(.body)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
-                    .background(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(ThemeTokens.colors.ink)
-                    )
+                    .background(.fill.tertiary, in: .rect(cornerRadius: 20))
             }
-            .padding(.horizontal, 18)
         } else if message.text == Self.unreachableMessage {
-            // System state — distinct from a real ledger response
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: "exclamationmark.circle")
-                    .font(.caption)
-                    .foregroundStyle(ThemeTokens.colors.inkDim)
-                Text(message.text)
-                    .font(.footnote)
-                    .foregroundStyle(ThemeTokens.colors.inkDim)
-                    .lineSpacing(4)
-            }
-            .padding(.horizontal, 18)
+            // System state, distinct from a real ledger response
+            Label(message.text, systemImage: "exclamationmark.circle")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
         } else {
-            // Ledger response — left aligned
+            // The answer: plain text, no bubble
             VStack(alignment: .leading, spacing: 6) {
                 Text(message.text)
-                    .font(.footnote)
-                    .foregroundStyle(ThemeTokens.colors.ink)
-                    .lineSpacing(5)
+                    .font(.body)
+                    .textSelection(.enabled)
 
                 if message.citedCount > 0 {
-                    Text("Based on \(message.citedCount) entries.")
-                        .font(.caption)
-                        .foregroundStyle(ThemeTokens.colors.inkFaint)
+                    Text("Based on \(message.citedCount) entries")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
             }
-            .padding(.horizontal, 18)
         }
     }
 
-    // MARK: - Input card
+    // MARK: - Composer
 
-    private var inputCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
+    private var composer: some View {
+        HStack(alignment: .bottom, spacing: 8) {
             TextField("Ask the ledger", text: $question, axis: .vertical)
-                .font(.subheadline)
-                .foregroundStyle(ThemeTokens.colors.ink)
-                .textFieldStyle(.plain)
+                .font(.body)
                 .focused($fieldFocus)
                 .submitLabel(.send)
-                .lineLimit(1...4)
+                .lineLimit(1...5)
                 .onSubmit { send() }
+                .padding(.leading, 16)
+                .padding(.vertical, 12)
 
-            HStack {
-                Spacer()
-                Button {
-                    send()
-                } label: {
-                    Image(systemName: "arrow.up")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(canSend ? ThemeTokens.colors.bgElevated : ThemeTokens.colors.inkDim)
-                        .frame(width: 30, height: 30)
-                        .background(
-                            Circle().fill(canSend ? ThemeTokens.colors.ink : ThemeTokens.colors.ink.opacity(0.08))
-                        )
-                }
-                .buttonStyle(.plain)
+            Button("Send", systemImage: "arrow.up", action: send)
+                .labelStyle(.iconOnly)
+                .font(.body.weight(.semibold))
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.circle)
                 .disabled(!canSend)
+                .padding(6)
                 .animation(.snappy, value: canSend)
-            }
         }
-        .padding(12)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(ThemeTokens.colors.line.opacity(0.6), lineWidth: 1)
-        )
-    }
-
-    // MARK: - Suggestion pill
-
-    private func suggestionPill(_ text: String) -> some View {
-        Button {
-            question = text
-            fieldFocus = false
-            send()
-        } label: {
-            Text(text)
-                .font(.footnote)
-                .foregroundStyle(ThemeTokens.colors.ink)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(ThemeTokens.colors.line.opacity(0.6), lineWidth: 1)
-                )
-        }
-        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26))
     }
 
     private var canSend: Bool {
