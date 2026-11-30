@@ -91,7 +91,9 @@ extension Color {
     }
 
     init(light: UInt32, dark: UInt32) {
-        self.init(UIColor { traits in
+        // UIKit resolves dynamic colors on SwiftUI's async render thread. @Sendable keeps the
+        // provider nonisolated; under default MainActor isolation it would trap off the main thread.
+        self.init(UIColor { @Sendable traits in
             let hex = traits.userInterfaceStyle == .dark ? dark : light
             return UIColor(
                 red: CGFloat((hex >> 16) & 0xFF) / 255,
