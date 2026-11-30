@@ -95,6 +95,10 @@ struct SettingsView: View {
     // MARK: - Sample data
 
     private func loadSampleData() {
+        #if DEBUG
+        // Personal seed first, when the gitignored file is present on this Mac.
+        if PersonalSeed.load(into: modelContext) != nil { return }
+        #endif
         let now = Date()
 
         // --- GREEN (7) ---

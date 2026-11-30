@@ -37,3 +37,6 @@ coverage/
 
 # Session-specific
 handoff.md
+
+# Personal seed data for local testing. Never commit (see Data/Private).
+engel/Data/Private/
