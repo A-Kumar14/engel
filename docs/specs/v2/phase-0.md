@@ -45,5 +45,5 @@ Get the repo, toolchain and rules ready for v2 without changing what v1 does. Sp
 ## Gate
 
 - [x] Clean build with zero warnings (simulator SDK)
-- [ ] v1 runs on a real device at iOS 27 (no iOS 27 simulator runtime installed; verified only at a 26.4 override)
+- [ ] v1 runs on a real device at iOS 27 (runs on the iOS 27.2 iPhone 18 Pro simulator; a real device is still unchecked)
 - [ ] Waitlist decision made; if kept, a test signup receives its email from `/waitlist`

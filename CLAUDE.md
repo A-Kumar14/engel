@@ -16,7 +16,7 @@ The v2 source of truth is `/docs/specs/v2/build-spec.md`. Phase checkpoints live
 - Crisis check is deterministic and on-device, runs before any model call, and never hides what the user wrote.
 
 ## Workflow Rules
-- Read `/docs/design-system.md` before any UI work.
+- Read `/docs/design-system.md` before any UI work. Type is system text styles only: no custom fonts, all-caps, tracking or italic emphasis.
 - Read `/docs/screens/[screen].md` before implementing that screen.
 - Every new feature requires a spec in `/docs/specs/v2/` before implementation.
 - Don't start a v2 phase until the previous phase's gate passes on a real device.

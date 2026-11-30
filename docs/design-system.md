@@ -13,12 +13,11 @@
 - `line`: `rgba(244, 241, 234, 0.08)`
 
 ## Typography
-- Display family: `Fraunces`
-- Mono family: `JetBrains Mono`
-- Display weights: `300`, `400`, italic variants only for emphasis or reflective pull quotes
-- Mono weights: `300`, `400`, `500`
-- Use display for titles, section heads, and high-signal single-line statements.
-- Use mono for body text, metadata, controls, timestamps, and tags.
+- System font only (SF Pro), through SwiftUI text styles so Dynamic Type and Bold Text work. No bundled fonts.
+- Hierarchy comes from text style, weight and color (`ink`, `inkDim`), not from letter-spacing or case.
+- Weights: Regular and Semibold. Bold only for screen titles. Never Light, Thin or Ultralight.
+- Sentence case everywhere: buttons, section headers, labels. No all-caps, no tracking, no italics for emphasis.
+- `.monospacedDigit()` for timers and counts that change in place.
 
 ## Spacing Scale
 - `4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 120`
@@ -51,14 +50,14 @@
   - max two simultaneous rings
 
 ## Type Hierarchy
-- `display-xl`: `34pt`, Fraunces, weight `400`, line height target `40`
-- `display-lg`: `28pt`, Fraunces, weight `400`, line height target `34`
-- `display-md`: `22pt`, Fraunces, weight `300`, line height target `28`
-- `display-sm`: `18pt`, Fraunces, weight `300`, line height target `24`
-- `body`: `15pt`, JetBrains Mono, weight `400`, line height target `22`
-- `mono-sm`: `13pt`, JetBrains Mono, weight `400`, line height target `18`
-- `mono-xs`: `11pt`, JetBrains Mono, weight `500`, line height target `14`
-- `caption`: `10pt`, JetBrains Mono, weight `500`, uppercase tracking `0.8`
+| Role | Text style |
+| --- | --- |
+| Screen title | `.largeTitle.bold()` |
+| Section or card title | `.title2.bold()` or `.headline` |
+| Fragment text, reading text | `.body` (`.title3` when a single fragment is the focus) |
+| Button label | `.headline` |
+| Secondary line, metadata | `.subheadline` or `.footnote` in `inkDim` |
+| Tags, timestamps, small labels | `.caption` |
 
 ## Buttons
 - Default height: `44pt`
@@ -75,11 +74,11 @@
 - Border: `1pt` using `line`
 - Text: `ink`
 - Placeholder: `ink-dim`
-- Use mono text styles for all editable fields
+- Editable fields use `.body`
 
 ## Cards
 - Background: `bg-elevated`
 - Border: `1pt` using `line`
 - Radius: `16pt`
 - Internal padding: `16pt` or `20pt`
-- Avoid heavy blur or oversized glass effects; surfaces should feel editorial and restrained
+- Avoid heavy blur or oversized glass effects; surfaces should feel native and restrained

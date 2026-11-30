@@ -88,7 +88,7 @@ struct ConstellationView: View {
                 dismiss()
             } label: {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.callout)
                     .foregroundStyle(.white)
                     .frame(width: 44, height: 44)
                     .overlay(
@@ -99,12 +99,11 @@ struct ConstellationView: View {
             .buttonStyle(.plain)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("CONSTELLATION")
-                    .font(AppTypography.mono(size: 10, weight: .semibold))
-                    .tracking(1.0)
+                Text("Constellation")
+                    .font(.caption2.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.5))
                 Text("Your fragments, linked")
-                    .font(AppTypography.display(size: 22, weight: .regular))
+                    .font(.title3)
                     .foregroundStyle(.white)
             }
 
@@ -217,9 +216,9 @@ struct ConstellationView: View {
 
     private var legend: some View {
         HStack(spacing: 18) {
-            legendDot(color: Color(hex: 0x5BC178), label: "GREEN")
-            legendDot(color: Color(hex: 0xD86060), label: "RED")
-            legendDot(color: Color(hex: 0xC4A84C), label: "MIXED")
+            legendDot(color: Color(hex: 0x5BC178), label: "Green")
+            legendDot(color: Color(hex: 0xD86060), label: "Red")
+            legendDot(color: Color(hex: 0xC4A84C), label: "Mixed")
         }
         .padding(.top, 10)
     }
@@ -230,7 +229,7 @@ struct ConstellationView: View {
                 .fill(color)
                 .frame(width: 8, height: 8)
             Text(label)
-                .font(AppTypography.mono(size: 10, weight: .medium))
+                .font(.caption2)
                 .foregroundStyle(.white.opacity(0.6))
         }
     }
@@ -242,11 +241,10 @@ struct ConstellationView: View {
             // Section header
             HStack(spacing: 8) {
                 Image(systemName: "eye")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.footnote)
                     .foregroundStyle(.white.opacity(0.4))
-                Text("PATTERNS WORTH NOTICING")
-                    .font(AppTypography.mono(size: 10, weight: .semibold))
-                    .tracking(1.0)
+                Text("Patterns worth noticing")
+                    .font(.caption2.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.4))
             }
             .padding(.bottom, 16)
@@ -272,21 +270,21 @@ struct ConstellationView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: pattern.icon)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.footnote)
                     .foregroundStyle(pattern.accentColor)
                 Text(pattern.title)
-                    .font(AppTypography.mono(size: 12, weight: .semibold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.85))
                 Spacer()
                 if !pattern.tags.isEmpty {
                     Text(pattern.tags.prefix(2).map { "#\($0)" }.joined(separator: " "))
-                        .font(AppTypography.mono(size: 10, weight: .regular))
+                        .font(.caption2)
                         .foregroundStyle(.white.opacity(0.3))
                 }
             }
 
             Text(pattern.body)
-                .font(AppTypography.mono(size: 12, weight: .regular))
+                .font(.caption)
                 .foregroundStyle(.white.opacity(0.6))
                 .lineSpacing(12 * 0.5)
                 .fixedSize(horizontal: false, vertical: true)

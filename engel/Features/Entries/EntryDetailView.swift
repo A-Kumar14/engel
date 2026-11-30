@@ -31,9 +31,8 @@ struct EntryDetailView: View {
             VStack(alignment: .leading, spacing: 24) {
                 // Globe badge + date
                 HStack {
-                    Text(isEditing ? editedGlobe.title.uppercased() : entry.globeType.title.uppercased())
-                        .font(AppTypography.caption)
-                        .tracking(1.2)
+                    Text(isEditing ? editedGlobe.title : entry.globeType.title)
+                        .font(.caption)
                         .foregroundStyle(globeTint.opacity(0.88))
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
@@ -44,7 +43,7 @@ struct EntryDetailView: View {
                     Spacer()
 
                     Text(entry.createdAt.formatted(date: .abbreviated, time: .shortened))
-                        .font(AppTypography.monoXS)
+                        .font(.footnote)
                         .foregroundStyle(.tertiary)
                 }
 
@@ -53,7 +52,7 @@ struct EntryDetailView: View {
                     TextEditor(text: $editedContent)
                         .scrollContentBackground(.hidden)
                         .frame(minHeight: 160)
-                        .font(AppTypography.body)
+                        .font(.body)
                         .foregroundStyle(ThemeTokens.colors.ink.opacity(0.92))
                         .padding(12)
                         .background(
@@ -62,7 +61,7 @@ struct EntryDetailView: View {
                         )
                 } else {
                     Text(entry.content)
-                        .font(AppTypography.display(size: 20, weight: .light))
+                        .font(.title3)
                         .foregroundStyle(ThemeTokens.colors.ink.opacity(0.92))
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -70,9 +69,8 @@ struct EntryDetailView: View {
                 // Globe selector (edit mode)
                 if isEditing {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("GLOBE")
-                            .font(AppTypography.caption)
-                            .tracking(1.2)
+                        Text("Globe")
+                            .font(.caption)
                             .foregroundStyle(ThemeTokens.colors.inkDim)
 
                         HStack(spacing: 10) {
@@ -86,9 +84,8 @@ struct EntryDetailView: View {
                 // Pointers
                 if isEditing || !entry.pointers.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("POINTERS")
-                            .font(AppTypography.caption)
-                            .tracking(1.2)
+                        Text("Pointers")
+                            .font(.caption)
                             .foregroundStyle(ThemeTokens.colors.inkDim)
 
                         WrappingHStack(spacing: 8) {
@@ -101,9 +98,9 @@ struct EntryDetailView: View {
                                         HStack(spacing: 4) {
                                             Text("#\(pointer)")
                                             Image(systemName: "xmark")
-                                                .font(.system(size: 8, weight: .bold))
+                                                .font(.caption2.weight(.semibold))
                                         }
-                                        .font(AppTypography.caption)
+                                        .font(.caption)
                                         .foregroundStyle(ThemeTokens.colors.ink)
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 6)
@@ -114,7 +111,7 @@ struct EntryDetailView: View {
                                     .buttonStyle(.plain)
                                 } else {
                                     Text("#\(pointer)")
-                                        .font(AppTypography.caption)
+                                        .font(.caption)
                                         .foregroundStyle(.secondary)
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 6)
@@ -128,14 +125,14 @@ struct EntryDetailView: View {
                                 if isAddingPointer {
                                     HStack(spacing: 4) {
                                         TextField("tag", text: $newPointerText)
-                                            .font(AppTypography.caption)
+                                            .font(.caption)
                                             .textFieldStyle(.plain)
                                             .frame(width: 80)
                                             .onSubmit { commitNewPointer() }
 
                                         Button { commitNewPointer() } label: {
                                             Image(systemName: "checkmark")
-                                                .font(.system(size: 10, weight: .bold))
+                                                .font(.caption2.weight(.semibold))
                                         }
                                         .buttonStyle(.plain)
                                     }
@@ -148,7 +145,7 @@ struct EntryDetailView: View {
                                 } else {
                                     Button { isAddingPointer = true } label: {
                                         Text("+ add")
-                                            .font(AppTypography.caption)
+                                            .font(.caption)
                                             .foregroundStyle(ThemeTokens.colors.inkDim)
                                             .padding(.horizontal, 10)
                                             .padding(.vertical, 6)
@@ -167,9 +164,9 @@ struct EntryDetailView: View {
                 // Source
                 HStack(spacing: 6) {
                     Image(systemName: entry.source == "voice" ? "mic.fill" : "pencil")
-                        .font(.system(size: 11))
+                        .font(.caption)
                     Text("Captured via \(entry.source)")
-                        .font(AppTypography.monoXS)
+                        .font(.footnote)
                 }
                 .foregroundStyle(.tertiary)
 
@@ -181,8 +178,7 @@ struct EntryDetailView: View {
                         saveEdits()
                     } label: {
                         Text("Save Changes")
-                            .font(AppTypography.mono(size: 13, weight: .semibold))
-                            .tracking(0.6)
+                            .font(.headline)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
                     }
@@ -197,7 +193,7 @@ struct EntryDetailView: View {
                         cancelEdits()
                     } label: {
                         Text("Cancel")
-                            .font(AppTypography.mono(size: 13, weight: .regular))
+                            .font(.footnote)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
                     }
@@ -208,8 +204,7 @@ struct EntryDetailView: View {
                         isEditing = true
                     } label: {
                         Text("Edit")
-                            .font(AppTypography.mono(size: 13, weight: .semibold))
-                            .tracking(0.6)
+                            .font(.footnote.weight(.semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
                     }
@@ -224,7 +219,7 @@ struct EntryDetailView: View {
                         showDeleteConfirmation = true
                     } label: {
                         Text("Delete Entry")
-                            .font(AppTypography.mono(size: 13, weight: .regular))
+                            .font(.footnote)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
                     }
@@ -257,8 +252,7 @@ struct EntryDetailView: View {
             editedGlobe = globe
         } label: {
             Text(label)
-                .font(AppTypography.mono(size: 12, weight: .semibold))
-                .tracking(0.4)
+                .font(.caption.weight(.semibold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
                 .foregroundStyle(isSelected ? .white : ThemeTokens.colors.ink)

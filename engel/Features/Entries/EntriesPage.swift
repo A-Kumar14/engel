@@ -58,11 +58,11 @@ struct EntriesPage: View {
             // Search bar
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.subheadline)
                     .foregroundStyle(ThemeTokens.colors.inkDim)
 
                 TextField("Search entries or tags", text: $searchText)
-                    .font(AppTypography.monoSM)
+                    .font(.subheadline)
                     .textFieldStyle(.plain)
 
                 if !searchText.isEmpty {
@@ -70,7 +70,7 @@ struct EntriesPage: View {
                         searchText = ""
                     } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 14))
+                            .font(.subheadline)
                             .foregroundStyle(ThemeTokens.colors.inkDim)
                     }
                     .buttonStyle(.plain)
@@ -138,8 +138,7 @@ struct EntriesPage: View {
             }
         } label: {
             Text(label)
-                .font(AppTypography.mono(size: 11, weight: .semibold))
-                .tracking(0.4)
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(isSelected ? ThemeTokens.colors.bgElevated : ThemeTokens.colors.ink.opacity(0.7))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 7)
@@ -154,11 +153,11 @@ struct EntriesPage: View {
     private func emptyCard(title: String, body: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .font(.system(size: 16, weight: .semibold, design: .rounded))
+                .font(.callout.weight(.semibold))
                 .foregroundStyle(ThemeTokens.colors.ink.opacity(0.9))
 
             Text(body)
-                .font(AppTypography.monoSM)
+                .font(.subheadline)
                 .foregroundStyle(ThemeTokens.colors.inkDim)
         }
         .padding(16)

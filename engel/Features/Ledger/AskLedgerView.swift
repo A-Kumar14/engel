@@ -48,7 +48,7 @@ struct AskLedgerView: View {
                                 ProgressView()
                                     .tint(ThemeTokens.colors.inkDim)
                                 Text("Reading the ledger.")
-                                    .font(.system(size: 12, weight: .regular))
+                                    .font(.caption)
                                     .foregroundStyle(ThemeTokens.colors.inkDim)
                             }
                             .padding(.horizontal, 18)
@@ -101,7 +101,7 @@ struct AskLedgerView: View {
                 dismiss()
             } label: {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.headline)
                     .foregroundStyle(ThemeTokens.colors.ink)
                     .frame(width: 44, height: 44)
                     .background(
@@ -116,7 +116,7 @@ struct AskLedgerView: View {
             .buttonStyle(.plain)
 
             Text("Ask your ledger")
-                .font(AppTypography.display(size: 28, weight: .regular))
+                .font(.title.bold())
                 .foregroundStyle(ThemeTokens.colors.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
@@ -133,11 +133,11 @@ struct AskLedgerView: View {
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Ask a question about your entries.")
-                .font(.system(size: 13, weight: .medium))
+                .font(.footnote)
                 .foregroundStyle(ThemeTokens.colors.ink)
 
             Text("The ledger answers from what you have written. It does not advise, interpret, or comfort. It states what the data shows and stops.")
-                .font(.system(size: 12, weight: .regular))
+                .font(.caption)
                 .foregroundStyle(ThemeTokens.colors.inkDim)
                 .lineSpacing(4)
         }
@@ -153,7 +153,7 @@ struct AskLedgerView: View {
             HStack {
                 Spacer(minLength: 60)
                 Text(message.text)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.footnote)
                     .foregroundStyle(ThemeTokens.colors.bgElevated)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
@@ -167,10 +167,10 @@ struct AskLedgerView: View {
             // System state — distinct from a real ledger response
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Image(systemName: "exclamationmark.circle")
-                    .font(.system(size: 12, weight: .regular))
+                    .font(.caption)
                     .foregroundStyle(ThemeTokens.colors.inkDim)
                 Text(message.text)
-                    .font(.system(size: 13).italic())
+                    .font(.footnote)
                     .foregroundStyle(ThemeTokens.colors.inkDim)
                     .lineSpacing(4)
             }
@@ -179,13 +179,13 @@ struct AskLedgerView: View {
             // Ledger response — left aligned
             VStack(alignment: .leading, spacing: 6) {
                 Text(message.text)
-                    .font(.system(size: 13, weight: .regular))
+                    .font(.footnote)
                     .foregroundStyle(ThemeTokens.colors.ink)
                     .lineSpacing(5)
 
                 if message.citedCount > 0 {
                     Text("Based on \(message.citedCount) entries.")
-                        .font(.system(size: 11, weight: .regular))
+                        .font(.caption)
                         .foregroundStyle(ThemeTokens.colors.inkFaint)
                 }
             }
@@ -198,7 +198,7 @@ struct AskLedgerView: View {
     private var inputCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             TextField("Ask the ledger", text: $question, axis: .vertical)
-                .font(.system(size: 14, weight: .regular))
+                .font(.subheadline)
                 .foregroundStyle(ThemeTokens.colors.ink)
                 .textFieldStyle(.plain)
                 .focused($fieldFocus)
@@ -212,7 +212,7 @@ struct AskLedgerView: View {
                     send()
                 } label: {
                     Image(systemName: "arrow.up")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.footnote.weight(.semibold))
                         .foregroundStyle(canSend ? ThemeTokens.colors.bgElevated : ThemeTokens.colors.inkDim)
                         .frame(width: 30, height: 30)
                         .background(
@@ -241,7 +241,7 @@ struct AskLedgerView: View {
             send()
         } label: {
             Text(text)
-                .font(.system(size: 13, weight: .regular))
+                .font(.footnote)
                 .foregroundStyle(ThemeTokens.colors.ink)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)

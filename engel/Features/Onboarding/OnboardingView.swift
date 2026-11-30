@@ -58,11 +58,11 @@ struct OnboardingView: View {
 
             VStack(spacing: 14) {
                 Text("Engel")
-                    .font(AppTypography.display(size: 32, weight: .regular))
+                    .font(.title.bold())
                     .foregroundStyle(ThemeTokens.colors.ink)
 
                 Text("A green globe for what gives you energy.\nA red globe for what weighs you down.")
-                    .font(AppTypography.monoSM)
+                    .font(.subheadline)
                     .foregroundStyle(ThemeTokens.colors.inkDim)
                     .multilineTextAlignment(.center)
                     .lineSpacing(4)
@@ -87,11 +87,11 @@ struct OnboardingView: View {
 
             VStack(spacing: 8) {
                 Text("The Daily Loop")
-                    .font(AppTypography.display(size: 28, weight: .regular))
+                    .font(.title.bold())
                     .foregroundStyle(ThemeTokens.colors.ink)
 
                 Text("Capture first. Meaning comes later.")
-                    .font(AppTypography.monoSM)
+                    .font(.subheadline)
                     .foregroundStyle(ThemeTokens.colors.inkDim)
             }
 
@@ -115,11 +115,11 @@ struct OnboardingView: View {
 
             VStack(spacing: 8) {
                 Text("Your space, your rules")
-                    .font(AppTypography.display(size: 28, weight: .regular))
+                    .font(.title.bold())
                     .foregroundStyle(ThemeTokens.colors.ink)
 
                 Text("We notice patterns.\nWe never prescribe.")
-                    .font(AppTypography.monoSM)
+                    .font(.subheadline)
                     .foregroundStyle(ThemeTokens.colors.inkDim)
                     .multilineTextAlignment(.center)
                     .lineSpacing(4)
@@ -140,7 +140,7 @@ struct OnboardingView: View {
                     withAnimation { page -= 1 }
                 } label: {
                     Text("Back")
-                        .font(AppTypography.mono(size: 13, weight: .regular))
+                        .font(.footnote)
                         .foregroundStyle(ThemeTokens.colors.inkDim)
                 }
                 .buttonStyle(.plain)
@@ -153,8 +153,7 @@ struct OnboardingView: View {
                     withAnimation { page += 1 }
                 } label: {
                     Text("Next")
-                        .font(AppTypography.mono(size: 13, weight: .semibold))
-                        .tracking(0.6)
+                        .font(.headline)
                         .foregroundStyle(ThemeTokens.colors.bgElevated)
                         .padding(.horizontal, 28)
                         .padding(.vertical, 14)
@@ -168,8 +167,7 @@ struct OnboardingView: View {
                     onComplete()
                 } label: {
                     Text("Get Started")
-                        .font(AppTypography.mono(size: 13, weight: .semibold))
-                        .tracking(0.6)
+                        .font(.headline)
                         .foregroundStyle(ThemeTokens.colors.bgElevated)
                         .padding(.horizontal, 28)
                         .padding(.vertical, 14)
@@ -187,7 +185,7 @@ struct OnboardingView: View {
     private func loopStep(icon: String, title: String, detail: String) -> some View {
         HStack(spacing: 16) {
             Image(systemName: icon)
-                .font(.system(size: 16, weight: .medium))
+                .font(.callout)
                 .foregroundStyle(ThemeTokens.colors.ink.opacity(0.7))
                 .frame(width: 36, height: 36)
                 .background(
@@ -196,11 +194,11 @@ struct OnboardingView: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(AppTypography.mono(size: 14, weight: .semibold))
+                    .font(.headline)
                     .foregroundStyle(ThemeTokens.colors.ink)
 
                 Text(detail)
-                    .font(AppTypography.monoXS)
+                    .font(.footnote)
                     .foregroundStyle(ThemeTokens.colors.inkDim)
             }
 
@@ -215,7 +213,7 @@ struct OnboardingView: View {
                 .frame(width: 6, height: 6)
 
             Text(text)
-                .font(AppTypography.mono(size: 14, weight: .regular))
+                .font(.subheadline)
                 .foregroundStyle(ThemeTokens.colors.ink.opacity(0.85))
 
             Spacer()

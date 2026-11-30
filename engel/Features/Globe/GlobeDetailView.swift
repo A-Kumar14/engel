@@ -78,7 +78,7 @@ struct GlobeDetailView: View {
                 navigationPath.removeLast()
             } label: {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.callout)
                     .foregroundStyle(ThemeTokens.colors.ink)
                     .frame(width: 44, height: 44)
                     .overlay(
@@ -91,13 +91,11 @@ struct GlobeDetailView: View {
             // Title block
             VStack(alignment: .leading, spacing: 2) {
                 Text(tone.label)
-                    .font(AppTypography.mono(size: 10, weight: .semibold))
-                    .tracking(1)
-                    .textCase(.uppercase)
+                    .font(.caption2.weight(.semibold))
                     .foregroundStyle(tone.base)
 
                 Text(tone.hint)
-                    .font(AppTypography.mono(size: 11, weight: .regular))
+                    .font(.caption)
                     .foregroundStyle(ThemeTokens.colors.inkDim)
             }
 
@@ -118,12 +116,11 @@ struct GlobeDetailView: View {
             Spacer().frame(height: 24)
 
             Text("\(entries.count)")
-                .font(AppTypography.display(size: 42, weight: .light))
+                .font(.largeTitle.bold())
                 .foregroundStyle(ThemeTokens.colors.ink)
 
             Text("\(entries.count == 1 ? "fragment" : "fragments") \u{00B7} this week")
-                .font(AppTypography.mono(size: 12, weight: .regular))
-                .tracking(0.4)
+                .font(.caption)
                 .foregroundStyle(ThemeTokens.colors.inkDim)
         }
         .frame(maxWidth: .infinity)
@@ -140,7 +137,7 @@ struct GlobeDetailView: View {
                 .frame(height: 1)
 
             Text(tone.editorial)
-                .font(AppTypography.display(size: 20, weight: .light, italic: true))
+                .font(.title3)
                 .foregroundStyle(ThemeTokens.colors.inkDim)
                 .lineSpacing(20 * 0.4)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -159,21 +156,19 @@ struct GlobeDetailView: View {
 
     private var recurringTagsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("RECURRING TAGS")
-                .font(AppTypography.mono(size: 10, weight: .regular))
-                .tracking(1)
-                .textCase(.uppercase)
+            Text("Recurring tags")
+                .font(.caption2)
                 .foregroundStyle(ThemeTokens.colors.inkDim)
 
             if allTags.isEmpty {
                 Text("No tags yet")
-                    .font(AppTypography.mono(size: 11, weight: .regular))
+                    .font(.caption)
                     .foregroundStyle(ThemeTokens.colors.inkDim)
             } else {
                 WrappingHStack(spacing: 6) {
                     ForEach(allTags, id: \.self) { tag in
                         Text("#\(tag)")
-                            .font(AppTypography.mono(size: 11, weight: .regular))
+                            .font(.caption)
                             .foregroundStyle(ThemeTokens.colors.ink)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
@@ -197,10 +192,8 @@ struct GlobeDetailView: View {
 
     private var fragmentsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("FRAGMENTS")
-                .font(AppTypography.mono(size: 10, weight: .regular))
-                .tracking(1)
-                .textCase(.uppercase)
+            Text("Fragments")
+                .font(.caption2)
                 .foregroundStyle(ThemeTokens.colors.inkDim)
                 .padding(.horizontal, 18)
 
@@ -228,15 +221,13 @@ struct GlobeDetailView: View {
 
             VStack(alignment: .leading, spacing: 0) {
                 Text(relativeDate(entry.createdAt))
-                    .font(AppTypography.mono(size: 10, weight: .regular))
-                    .tracking(0.6)
-                    .textCase(.uppercase)
+                    .font(.caption2)
                     .foregroundStyle(ThemeTokens.colors.inkDim)
 
                 Spacer().frame(height: 8)
 
                 Text(entry.content)
-                    .font(AppTypography.mono(size: 14, weight: .regular))
+                    .font(.subheadline)
                     .foregroundStyle(ThemeTokens.colors.ink)
                     .lineSpacing(14 * 0.55)
                     .lineLimit(6)
@@ -247,7 +238,7 @@ struct GlobeDetailView: View {
                     WrappingHStack(spacing: 6) {
                         ForEach(entry.pointers, id: \.self) { tag in
                             Text("#\(tag)")
-                                .font(AppTypography.mono(size: 10, weight: .regular))
+                                .font(.caption2)
                                 .foregroundStyle(ThemeTokens.colors.inkDim)
                         }
                     }
@@ -271,14 +262,12 @@ struct GlobeDetailView: View {
 
     private var emptyState: some View {
         VStack(spacing: 14) {
-            Text("NOTHING HERE YET")
-                .font(AppTypography.mono(size: 10, weight: .regular))
-                .tracking(1)
-                .textCase(.uppercase)
+            Text("Nothing here yet")
+                .font(.caption2)
                 .foregroundStyle(ThemeTokens.colors.inkDim)
 
             Text("Nothing on your mind in this space \u{2014} and that\u{2019}s fine.")
-                .font(AppTypography.display(size: 16, italic: true))
+                .font(.subheadline)
                 .foregroundStyle(ThemeTokens.colors.inkDim)
                 .multilineTextAlignment(.center)
 
@@ -286,8 +275,7 @@ struct GlobeDetailView: View {
                 navigationPath.append(AppDestination.sortText(fragment: ""))
             } label: {
                 Text("Write a fragment")
-                    .font(AppTypography.mono(size: 12, weight: .semibold))
-                    .tracking(0.4)
+                    .font(.headline)
                     .foregroundStyle(ThemeTokens.colors.ink)
                     .frame(minWidth: 44, minHeight: 44)
                     .padding(.horizontal, 16)
@@ -308,15 +296,13 @@ struct GlobeDetailView: View {
     private var footerNote: some View {
         VStack(spacing: 6) {
             Text("Every fragment stays yours.")
-                .font(AppTypography.display(size: 13, italic: true))
+                .font(.footnote)
                 .foregroundStyle(ThemeTokens.colors.inkDim)
                 .lineSpacing(13 * 0.5)
 
             ShareLink(item: exportText, preview: SharePreview("\(tone.label) Globe Export")) {
-                Text("EXPORT \u{00B7} ONE TAP")
-                    .font(AppTypography.mono(size: 10, weight: .regular))
-                    .tracking(0.8)
-                    .textCase(.uppercase)
+                Text("Export \u{00B7} one tap")
+                    .font(.caption2)
                     .foregroundStyle(ThemeTokens.colors.inkFaint)
                     .frame(minHeight: 44)
             }

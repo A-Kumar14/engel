@@ -18,7 +18,7 @@ PCC drafts the statement once the slots are filled. Shown only with 3+ evidence 
 
 ## Checkpoint 4.4: problem page and solved ledger
 
-Statement in Fraunces, evidence timeline with narrowing answers marked "your answer", resolutions, domain trend, Mark solved with "What changed?". Solved ledger with time to solve.
+Statement in `.title2.bold()`, evidence timeline with narrowing answers marked "your answer", resolutions, domain trend, Mark solved with "What changed?". Solved ledger with time to solve.
 
 ## Checkpoint 4.5: root problems
 

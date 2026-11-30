@@ -86,9 +86,8 @@ struct HomePage: View {
 
             VStack(spacing: 10) {
                 Button { selectedTab = .capture } label: {
-                    Text("WRITE")
-                        .font(AppTypography.mono(size: 14, weight: .semibold))
-                        .tracking(1.68)
+                    Text("Write")
+                        .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 56)
                         .foregroundStyle(ThemeTokens.colors.bg)
                         .background(
@@ -102,7 +101,7 @@ struct HomePage: View {
 
                 if let recordingError {
                     Text(recordingError)
-                        .font(AppTypography.monoXS)
+                        .font(.footnote)
                         .foregroundStyle(ThemeTokens.colors.red)
                         .multilineTextAlignment(.center)
                 }
@@ -127,10 +126,10 @@ struct HomePage: View {
     private var homeGreeting: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(greetingLine1)
-                .font(AppTypography.display(size: 26, weight: .light))
+                .font(.title2.bold())
                 .foregroundStyle(ThemeTokens.colors.ink)
             Text("What\u{2019}s true right now?")
-                .font(AppTypography.display(size: 26, weight: .light, italic: true))
+                .font(.title2)
                 .foregroundStyle(ThemeTokens.colors.inkDim)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -166,13 +165,13 @@ struct HomePage: View {
     private var countsRow: some View {
         HStack(spacing: 10) {
             Text("\(greenCount) green")
-                .font(AppTypography.mono(size: 13, weight: .medium))
+                .font(.footnote)
                 .foregroundStyle(ThemeTokens.colors.greenInk)
             Text("\u{00B7}")
-                .font(AppTypography.mono(size: 13, weight: .regular))
+                .font(.footnote)
                 .foregroundStyle(ThemeTokens.colors.inkFaint)
             Text("\(redCount) red")
-                .font(AppTypography.mono(size: 13, weight: .medium))
+                .font(.footnote)
                 .foregroundStyle(ThemeTokens.colors.redInk)
         }
     }
@@ -184,13 +183,12 @@ struct HomePage: View {
             navigationPath.append(AppDestination.constellation)
         } label: {
             VStack(alignment: .leading, spacing: 10) {
-                Text("NOTICING")
-                    .font(AppTypography.mono(size: 10, weight: .medium))
-                    .tracking(1.2)
+                Text("Noticing")
+                    .font(.caption2)
                     .foregroundStyle(ThemeTokens.colors.inkFaint)
 
                 Text(insight.title)
-                    .font(AppTypography.display(size: 18, weight: .regular))
+                    .font(.body)
                     .foregroundStyle(ThemeTokens.colors.ink)
                     .lineSpacing(4)
                     .multilineTextAlignment(.leading)
@@ -221,17 +219,17 @@ struct HomePage: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text("\(unsortedCount) waiting to sort")
-                        .font(AppTypography.mono(size: 13, weight: .medium))
+                        .font(.footnote)
                         .foregroundStyle(ThemeTokens.colors.ink)
-                    Text("whenever you\u{2019}re ready \u{2014} no rush")
-                        .font(AppTypography.mono(size: 11, weight: .regular))
+                    Text("Whenever you\u{2019}re ready \u{2014} no rush")
+                        .font(.caption)
                         .foregroundStyle(ThemeTokens.colors.inkFaint)
                 }
 
                 Spacer()
 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.caption)
                     .foregroundStyle(ThemeTokens.colors.inkFaint)
             }
             .padding(16)
@@ -277,19 +275,17 @@ struct HomePage: View {
     private var recordButtonLabel: some View {
         if case .recording(let seconds) = recordingManager.state {
             Image(systemName: "stop.fill")
-                .font(.system(size: 17, weight: .medium))
+                .font(.body)
             Text(formatTime(seconds))
-                .font(AppTypography.mono(size: 14, weight: .semibold))
-                .tracking(1.68)
+                .font(.headline)
+                .monospacedDigit()
         } else if isRecordingProcessing {
             ProgressView().tint(ThemeTokens.colors.bg)
-            Text("PROCESSING")
-                .font(AppTypography.mono(size: 14, weight: .semibold))
-                .tracking(1.68)
+            Text("Processing")
+                .font(.headline)
         } else {
-            Text("RECORD A FRAGMENT")
-                .font(AppTypography.mono(size: 14, weight: .semibold))
-                .tracking(1.68)
+            Text("Record a fragment")
+                .font(.headline)
         }
     }
 

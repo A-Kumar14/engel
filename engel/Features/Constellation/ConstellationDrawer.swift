@@ -23,13 +23,13 @@ struct ConstellationDrawer: View {
     }
 
     private var toneLabel: String {
-        entry.globe.uppercased()
+        entry.globe.capitalized
     }
 
     private var dateLabel: String {
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .full
-        return formatter.localizedString(for: entry.createdAt, relativeTo: Date()).uppercased()
+        return formatter.localizedString(for: entry.createdAt, relativeTo: Date())
     }
 
     private var connectionReason: String {
@@ -55,18 +55,18 @@ struct ConstellationDrawer: View {
                     .fill(toneDotColor)
                     .frame(width: 8, height: 8)
                 Text("\(toneLabel)  \u{00B7}  \(dateLabel)")
-                    .font(AppTypography.mono(size: 10, weight: .medium))
+                    .font(.caption2)
                     .foregroundStyle(.white.opacity(0.5))
                 Spacer()
                 Text("\(linkCount) link\(linkCount == 1 ? "" : "s")")
-                    .font(AppTypography.mono(size: 10, weight: .medium))
+                    .font(.caption2)
                     .foregroundStyle(.white.opacity(0.5))
             }
             .padding(.bottom, 12)
 
             // Body text
             Text(entry.content)
-                .font(AppTypography.mono(size: 14, weight: .regular))
+                .font(.subheadline)
                 .foregroundStyle(.white)
                 .lineSpacing(14 * 0.55)
                 .fixedSize(horizontal: false, vertical: true)
@@ -75,7 +75,7 @@ struct ConstellationDrawer: View {
             // Tags
             if !entry.pointers.isEmpty {
                 Text(entry.pointers.map { "#\($0)" }.joined(separator: " "))
-                    .font(AppTypography.mono(size: 12, weight: .regular))
+                    .font(.caption)
                     .foregroundStyle(.white.opacity(0.45))
                     .padding(.bottom, 14)
             }
@@ -88,17 +88,16 @@ struct ConstellationDrawer: View {
 
             HStack(spacing: 6) {
                 Image(systemName: "point.3.connected.trianglepath.dotted")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.caption)
                     .foregroundStyle(.white.opacity(0.4))
-                Text("WHY IT\u{2019}S LINKED")
-                    .font(AppTypography.mono(size: 10, weight: .semibold))
-                    .tracking(0.6)
+                Text("Why it\u{2019}s linked")
+                    .font(.caption2.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.4))
             }
             .padding(.bottom, 8)
 
             Text(connectionReason)
-                .font(AppTypography.mono(size: 12, weight: .regular))
+                .font(.caption)
                 .foregroundStyle(.white.opacity(0.7))
                 .lineSpacing(12 * 0.5)
                 .fixedSize(horizontal: false, vertical: true)
@@ -112,7 +111,7 @@ struct ConstellationDrawer: View {
                                 .fill(nodeColor(for: linked))
                                 .frame(width: 6, height: 6)
                             Text(String(linked.content.prefix(60)) + (linked.content.count > 60 ? "..." : ""))
-                                .font(AppTypography.mono(size: 11, weight: .regular))
+                                .font(.caption)
                                 .foregroundStyle(.white.opacity(0.45))
                                 .lineLimit(1)
                         }

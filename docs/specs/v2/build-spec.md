@@ -160,7 +160,7 @@ evidence fragments ─▶ cluster ─▶ candidate ─▶ narrowing (≤3 nights
 
 **Problem page.**
 
-- The statement at the top in Fraunces.
+- The statement at the top in `.title2.bold()`.
 - A timeline of evidence fragments, narrowing answers (marked "your answer"), related resolutions and their outcomes.
 - A red/green trend for the problem's domain since it was named.
 - One button: **Mark solved**. It asks "What changed?" and saves the answer as `solvedNote`.

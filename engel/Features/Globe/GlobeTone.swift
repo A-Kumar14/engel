@@ -29,15 +29,15 @@ enum GlobeTone: String, Hashable {
 
     var label: String {
         switch self {
-        case .green: return "GREEN GLOBE"
-        case .red: return "RED GLOBE"
+        case .green: return "Green globe"
+        case .red: return "Red globe"
         }
     }
 
     var hint: String {
         switch self {
-        case .green: return "energy \u{00B7} wins \u{00B7} aliveness"
-        case .red: return "friction \u{00B7} heaviness \u{00B7} stuck"
+        case .green: return "Energy \u{00B7} wins \u{00B7} aliveness"
+        case .red: return "Friction \u{00B7} heaviness \u{00B7} stuck"
         }
     }
 

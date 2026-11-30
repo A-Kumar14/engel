@@ -52,11 +52,11 @@ struct GlassNavBar: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: tab.icon)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.callout.weight(.semibold))
 
                 if isSelected {
                     Text(tab.title)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.footnote.weight(.semibold))
                 }
             }
             .foregroundStyle(isSelected ? navSelectedText : ThemeTokens.colors.ink.opacity(0.72))
@@ -75,7 +75,7 @@ struct GlassNavBar: View {
             selectedTab = .capture
         } label: {
             Image(systemName: "plus")
-                .font(.system(size: 20, weight: .semibold))
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(ThemeTokens.colors.bg)
                 .frame(width: 52, height: 52)
                 .background(

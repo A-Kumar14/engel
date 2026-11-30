@@ -5,7 +5,6 @@ enum ThemeTokens {
     static let colors = Colors()
     static let spacing = Spacing()
     static let radii = Radii()
-    static let typography = Typography()
 }
 
 // Adaptive palette — warm cream in light, near-black room in dark.
@@ -68,16 +67,6 @@ struct Radii {
     let large: CGFloat = 20
 }
 
-struct Typography {
-    let displayXL: CGFloat = 34
-    let displayLG: CGFloat = 28
-    let displayMD: CGFloat = 22
-    let displaySM: CGFloat = 18
-    let body: CGFloat = 15
-    let monoSM: CGFloat = 13
-    let monoXS: CGFloat = 11
-    let caption: CGFloat = 10
-}
 
 extension Color {
     init(hex: UInt32) {

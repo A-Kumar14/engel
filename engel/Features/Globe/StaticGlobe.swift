@@ -22,16 +22,15 @@ struct GlobeCard: View {
                 VStack(spacing: 4) {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text("\(count)")
-                            .font(AppTypography.display(size: 26, weight: .regular))
+                            .font(.title2.bold())
                             .foregroundStyle(ThemeTokens.colors.ink)
                         Text(count == 1 ? "entry" : "entries")
-                            .font(AppTypography.mono(size: 13, weight: .regular))
+                            .font(.footnote)
                             .foregroundStyle(ThemeTokens.colors.inkDim.opacity(0.75))
                     }
 
-                    Text(title.uppercased())
-                        .font(AppTypography.mono(size: 11, weight: .semibold))
-                        .tracking(0.8)
+                    Text(title)
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(tone == .green
                                          ? ThemeTokens.colors.greenDeep
                                          : ThemeTokens.colors.redDeep)

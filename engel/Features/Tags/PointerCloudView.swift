@@ -39,17 +39,17 @@ struct PointerCloudView: View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 18) {
                 Text("All tags across your entries. Tap to remove a tag from every entry that uses it.")
-                    .font(AppTypography.monoXS)
+                    .font(.footnote)
                     .foregroundStyle(ThemeTokens.colors.inkDim)
 
                 if cachedPointerCounts.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("No tags yet")
-                            .font(.system(size: 16, weight: .semibold, design: .rounded))
+                            .font(.callout.weight(.semibold))
                             .foregroundStyle(ThemeTokens.colors.ink.opacity(0.9))
 
                         Text("Tags are added during the Sort step after capturing a fragment.")
-                            .font(AppTypography.monoSM)
+                            .font(.subheadline)
                             .foregroundStyle(ThemeTokens.colors.inkDim)
                     }
                     .padding(16)
@@ -96,9 +96,9 @@ struct PointerCloudView: View {
         } label: {
             HStack(spacing: 6) {
                 Text("#\(tag)")
-                    .font(AppTypography.mono(size: 12, weight: .medium))
+                    .font(.caption)
                 Text("\(count)")
-                    .font(AppTypography.mono(size: 10, weight: .regular))
+                    .font(.caption2)
                     .foregroundStyle(.secondary)
             }
             .padding(.horizontal, 12)

@@ -13,20 +13,19 @@ struct EntryCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(entry.globeType.title.uppercased())
-                    .font(AppTypography.caption)
-                    .tracking(1.2)
+                Text(entry.globeType.title)
+                    .font(.caption)
                     .foregroundStyle(tintColor.opacity(0.88))
 
                 Spacer()
 
                 Text(entry.createdAt.formatted(date: .abbreviated, time: .shortened))
-                    .font(AppTypography.caption)
+                    .font(.caption)
                     .foregroundStyle(.tertiary)
             }
 
             Text(entry.content)
-                .font(AppTypography.body)
+                .font(.body)
                 .foregroundStyle(.primary.opacity(0.92))
                 .lineLimit(4)
                 .multilineTextAlignment(.leading)
@@ -36,7 +35,7 @@ struct EntryCard: View {
                     HStack(spacing: 8) {
                         ForEach(entry.pointers, id: \.self) { pointer in
                             Text("#\(pointer)")
-                                .font(AppTypography.caption)
+                                .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 5)

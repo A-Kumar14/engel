@@ -139,22 +139,21 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     if selectedTab == .home {
                         Text("Engel")
-                            .font(AppTypography.display(size: 36, weight: .regular))
-                            .kerning(-0.36)
+                            .font(.largeTitle.bold())
                             .foregroundStyle(.primary)
                             .padding(.top, 20)
 
                         Text(headerSubtitle)
-                            .font(AppTypography.monoXS)
+                            .font(.footnote)
                             .foregroundStyle(.secondary)
                             .padding(.top, 10)
                     } else {
                         Text(selectedTab.title)
-                            .font(AppTypography.display(size: 24, weight: .light))
+                            .font(.title2.bold())
                             .foregroundStyle(.primary)
 
                         Text(headerSubtitle)
-                            .font(AppTypography.monoXS)
+                            .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -187,7 +186,7 @@ struct ContentView: View {
                     }
                 } label: {
                     Image(systemName: "gearshape")
-                        .font(.system(size: 15, weight: .medium))
+                        .font(.subheadline)
                         .foregroundStyle(ThemeTokens.colors.ink.opacity(0.8))
                 }
                 .buttonStyle(
@@ -251,7 +250,7 @@ struct ContentView: View {
     private var headerSubtitle: String {
         switch selectedTab {
         case .home, .ask: return ""
-        case .capture: return "Write what's true. Sort it after."
+        case .capture: return "Write what\u{2019}s true. Sort it after."
         case .entries: return "Your fragments, kept visible."
         }
     }

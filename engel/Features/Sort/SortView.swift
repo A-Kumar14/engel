@@ -71,35 +71,32 @@ struct SortView: View {
                 // Header
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Sort")
-                        .font(AppTypography.display(size: 24, weight: .regular))
+                        .font(.title2.bold())
                         .foregroundStyle(ThemeTokens.colors.ink)
 
                     Text(isTextPath ? "Place it where it belongs." : "The sort is the practice. Decide.")
-                        .font(AppTypography.monoXS)
+                        .font(.footnote)
                         .foregroundStyle(ThemeTokens.colors.inkDim)
                 }
 
                 // Fragment text
                 Text(transcriptResponse.transcript)
-                    .font(AppTypography.display(size: 20, weight: .light))
-                    .italic()
+                    .font(.title3)
                     .foregroundStyle(ThemeTokens.colors.ink.opacity(0.88))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 8)
 
                 // Low confidence warning — only meaningful when AI actually ran
                 if !isTextPath && transcriptResponse.confidence < 0.7 {
-                    Text("low confidence \u{00B7} review carefully")
-                        .font(AppTypography.caption)
-                        .tracking(0.4)
+                    Text("Low confidence \u{00B7} review carefully")
+                        .font(.caption)
                         .foregroundStyle(ThemeTokens.colors.inkDim)
                 }
 
                 // Globe assignment
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("ASSIGN TO GLOBE")
-                        .font(AppTypography.caption)
-                        .tracking(1.2)
+                    Text("Assign to globe")
+                        .font(.caption)
                         .foregroundStyle(ThemeTokens.colors.inkDim)
 
                     HStack(spacing: 12) {
@@ -113,8 +110,8 @@ struct SortView: View {
                 Button {
                     onDone()
                 } label: {
-                    Text("skip for now")
-                        .font(AppTypography.monoSM)
+                    Text("Skip for now")
+                        .font(.subheadline)
                         .foregroundStyle(ThemeTokens.colors.inkDim)
                         .underline()
                 }
@@ -122,7 +119,7 @@ struct SortView: View {
 
                 // Tags note
                 Text("Tags are assigned automatically after save.")
-                    .font(AppTypography.monoXS)
+                    .font(.footnote)
                     .foregroundStyle(ThemeTokens.colors.inkFaint)
 
                 // Save button
@@ -130,8 +127,7 @@ struct SortView: View {
                     save()
                 } label: {
                     Text("Save to globe")
-                        .font(AppTypography.mono(size: 13, weight: .semibold))
-                        .tracking(0.6)
+                        .font(.headline)
                         .frame(maxWidth: .infinity)
                 }
                 .foregroundStyle(ThemeTokens.colors.bgElevated)
@@ -162,15 +158,14 @@ struct SortView: View {
                         .fill(globeColor)
                         .frame(width: 8, height: 8)
                     Text("Saved to \(selectedGlobe.title.lowercased()) globe.")
-                        .font(AppTypography.mono(size: 12, weight: .medium))
+                        .font(.caption)
                         .foregroundStyle(ThemeTokens.colors.ink)
                 }
                 .padding(.top, 24)
 
                 // The saved fragment
                 Text(transcriptResponse.transcript)
-                    .font(AppTypography.display(size: 18, weight: .light))
-                    .italic()
+                    .font(.body)
                     .foregroundStyle(ThemeTokens.colors.ink.opacity(0.8))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 16)
@@ -186,7 +181,7 @@ struct SortView: View {
                 } else {
                     // Placeholder: too few entries or nothing similar
                     Text(placeholders[placeholderIndex])
-                        .font(AppTypography.mono(size: 13, weight: .regular))
+                        .font(.footnote)
                         .foregroundStyle(ThemeTokens.colors.inkDim)
                         .padding(.top, 28)
                 }
@@ -196,8 +191,7 @@ struct SortView: View {
                     onDone()
                 } label: {
                     Text("Continue")
-                        .font(AppTypography.mono(size: 13, weight: .semibold))
-                        .tracking(0.6)
+                        .font(.headline)
                         .frame(maxWidth: .infinity)
                 }
                 .foregroundStyle(ThemeTokens.colors.bgElevated)
@@ -237,9 +231,8 @@ struct SortView: View {
 
     private var echoCards: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("ECHOES")
-                .font(AppTypography.caption)
-                .tracking(1.2)
+            Text("Echoes")
+                .font(.caption)
                 .foregroundStyle(ThemeTokens.colors.inkDim)
                 .padding(.top, 28)
 
@@ -249,11 +242,11 @@ struct SortView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("You wrote this \(relativeDate(echo.entry.createdAt)).")
-                            .font(AppTypography.mono(size: 11, weight: .semibold))
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(ThemeTokens.colors.ink)
 
                         Text(echoExcerpt(echo.entry.content))
-                            .font(AppTypography.mono(size: 13, weight: .regular))
+                            .font(.footnote)
                             .foregroundStyle(ThemeTokens.colors.inkDim)
                             .lineSpacing(13 * 0.45)
                     }
@@ -288,8 +281,7 @@ struct SortView: View {
             selectedGlobe = globe
         } label: {
             Text(label)
-                .font(AppTypography.mono(size: 13, weight: .semibold))
-                .tracking(0.6)
+                .font(.footnote.weight(.semibold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
                 .foregroundStyle(isSelected ? .white : ThemeTokens.colors.ink)

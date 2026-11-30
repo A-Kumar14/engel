@@ -21,7 +21,7 @@ struct CapturePage: View {
 
                     // Editorial prompt
                     Text("What\u{2019}s true right now?")
-                        .font(AppTypography.display(size: 24, weight: .light))
+                        .font(.title2.bold())
                         .foregroundStyle(ThemeTokens.colors.ink)
                     .padding(.top, 22)
                     .padding(.horizontal, 22)
@@ -31,19 +31,21 @@ struct CapturePage: View {
                         TextEditor(text: $viewModel.draftEntry)
                             .scrollContentBackground(.hidden)
                             .frame(minHeight: 220)
-                            .font(AppTypography.body)
+                            .font(.body)
                             .foregroundStyle(ThemeTokens.colors.ink)
                             .overlay(alignment: .topLeading) {
                                 if viewModel.draftEntry.isEmpty {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text("A fragment. A feeling. A half-formed thought.")
-                                            .font(AppTypography.body)
+                                            .font(.body)
                                             .foregroundStyle(ThemeTokens.colors.inkFaint)
                                         Text("No one reads this but you.")
-                                            .font(AppTypography.body)
+                                            .font(.body)
                                             .foregroundStyle(ThemeTokens.colors.inkFaint)
                                     }
+                                    // Match TextEditor's text container inset so the placeholder sits under the caret.
                                     .padding(.top, 8)
+                                    .padding(.leading, 5)
                                     .allowsHitTesting(false)
                                 }
                             }
@@ -55,7 +57,7 @@ struct CapturePage: View {
 
                         HStack {
                             Text("\(viewModel.draftEntry.count) characters")
-                                .font(AppTypography.monoXS)
+                                .font(.footnote)
                                 .foregroundStyle(ThemeTokens.colors.inkDim)
 
                             Spacer()
@@ -65,7 +67,7 @@ struct CapturePage: View {
                                     .fill(viewModel.isOnline ? ThemeTokens.colors.green : ThemeTokens.colors.inkFaint)
                                     .frame(width: 6, height: 6)
                                 Text(viewModel.isOnline ? "will sync" : "saved locally")
-                                    .font(AppTypography.mono(size: 10, weight: .regular))
+                                    .font(.caption2)
                                     .foregroundStyle(ThemeTokens.colors.inkDim)
                             }
                         }
@@ -90,7 +92,7 @@ struct CapturePage: View {
                     } label: {
                         HStack(spacing: 14) {
                             Image(systemName: "mic.fill")
-                                .font(.system(size: 17, weight: .medium))
+                                .font(.body)
                                 .foregroundStyle(ThemeTokens.colors.ink)
                                 .frame(width: 40, height: 40)
                                 .background(
@@ -100,17 +102,17 @@ struct CapturePage: View {
 
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Prefer your voice?")
-                                    .font(AppTypography.mono(size: 13, weight: .medium))
+                                    .font(.footnote)
                                     .foregroundStyle(ThemeTokens.colors.ink)
                                 Text("Record instead \u{00B7} we\u{2019}ll transcribe it")
-                                    .font(AppTypography.monoXS)
+                                    .font(.footnote)
                                     .foregroundStyle(ThemeTokens.colors.inkDim)
                             }
 
                             Spacer()
 
                             Image(systemName: "chevron.right")
-                                .font(.system(size: 13, weight: .medium))
+                                .font(.footnote)
                                 .foregroundStyle(ThemeTokens.colors.inkDim)
                         }
                         .padding(14)
@@ -127,10 +129,10 @@ struct CapturePage: View {
                     // Reassurance
                     VStack(alignment: .leading, spacing: 2) {
                         Text("No prescriptions. No scoring.")
-                            .font(AppTypography.display(size: 14, italic: true))
+                            .font(.footnote)
                             .foregroundStyle(ThemeTokens.colors.inkDim)
                         Text("Skip is always fine.")
-                            .font(AppTypography.display(size: 14, italic: true))
+                            .font(.footnote)
                             .foregroundStyle(ThemeTokens.colors.inkDim)
                     }
                     .padding(.horizontal, 22)
@@ -159,11 +161,10 @@ struct CapturePage: View {
                         navigationPath.append(AppDestination.sortText(fragment: content))
                     } label: {
                         HStack(spacing: 8) {
-                            Text("SAVE FRAGMENT")
-                                .font(AppTypography.mono(size: 14, weight: .semibold))
-                                .tracking(0.8)
+                            Text("Save fragment")
+                                .font(.headline)
                             Image(systemName: "arrow.right")
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.headline)
                         }
                         .frame(maxWidth: .infinity, minHeight: 56)
                         .foregroundStyle(ThemeTokens.colors.bgElevated)
@@ -189,7 +190,7 @@ struct CapturePage: View {
                         viewModel.draftEntry = ""
                     } label: {
                         Text("Stash without sorting \u{00B7} skip is fine")
-                            .font(AppTypography.mono(size: 12, weight: .regular))
+                            .font(.caption)
                             .foregroundStyle(ThemeTokens.colors.inkDim)
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }

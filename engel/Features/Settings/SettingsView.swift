@@ -30,7 +30,7 @@ struct SettingsView: View {
 
                 // MARK: - Appearance
 
-                sectionLabel("APPEARANCE")
+                sectionLabel("Appearance")
 
                 settingsCard {
                     settingsToggleRow(
@@ -58,7 +58,7 @@ struct SettingsView: View {
 
                 // MARK: - Your data
 
-                sectionLabel("YOUR DATA")
+                sectionLabel("Your data")
 
                 settingsCard {
                     settingsValueRow(title: "Entries", value: "\(entries.count)")
@@ -70,7 +70,7 @@ struct SettingsView: View {
 
                 // MARK: - Export
 
-                sectionLabel("EXPORT")
+                sectionLabel("Export")
 
                 settingsCard {
                     ShareLink(item: exportText) {
@@ -98,7 +98,7 @@ struct SettingsView: View {
 
                 // MARK: - About
 
-                sectionLabel("ABOUT")
+                sectionLabel("About")
 
                 settingsCard {
                     settingsValueRow(title: "Version", value: "1.0.0")
@@ -133,7 +133,7 @@ struct SettingsView: View {
 
                 // MARK: - Danger zone
 
-                sectionLabel("DANGER ZONE")
+                sectionLabel("Danger zone")
 
                 settingsCard {
                     Button {
@@ -142,15 +142,15 @@ struct SettingsView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text("Clear all data")
-                                    .font(AppTypography.body)
+                                    .font(.body)
                                     .foregroundStyle(Color(red: 0.784, green: 0.188, blue: 0.188))
                                 Text("Deletes entries and insights")
-                                    .font(AppTypography.monoXS)
+                                    .font(.footnote)
                                     .foregroundStyle(Color(red: 0.784, green: 0.188, blue: 0.188).opacity(0.7))
                             }
                             Spacer()
                             Image(systemName: "trash")
-                                .font(.system(size: 15, weight: .medium))
+                                .font(.subheadline)
                                 .foregroundStyle(Color(red: 0.784, green: 0.188, blue: 0.188))
                         }
                         .frame(minHeight: 56)
@@ -167,15 +167,15 @@ struct SettingsView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text("Load sample data")
-                                    .font(AppTypography.body)
+                                    .font(.body)
                                     .foregroundStyle(ThemeTokens.colors.green)
                                 Text("18 entries, 3 insights")
-                                    .font(AppTypography.monoXS)
+                                    .font(.footnote)
                                     .foregroundStyle(ThemeTokens.colors.inkDim)
                             }
                             Spacer()
                             Image(systemName: "tray.and.arrow.down")
-                                .font(.system(size: 15, weight: .medium))
+                                .font(.subheadline)
                                 .foregroundStyle(ThemeTokens.colors.green)
                         }
                         .frame(minHeight: 56)
@@ -205,12 +205,11 @@ struct SettingsView: View {
 
                 VStack(spacing: 8) {
                     Text("Authority stays with the human.")
-                        .font(AppTypography.display(size: 14, italic: true))
+                        .font(.footnote)
                         .foregroundStyle(ThemeTokens.colors.inkDim)
 
-                    Text("ENGEL")
-                        .font(AppTypography.mono(size: 10, weight: .regular))
-                        .tracking(1.0)
+                    Text("Engel")
+                        .font(.caption2)
                         .foregroundStyle(ThemeTokens.colors.inkFaint)
                 }
                 .frame(maxWidth: .infinity)
@@ -228,7 +227,7 @@ struct SettingsView: View {
                         dismiss()
                     } label: {
                         Image(systemName: "chevron.left")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.headline)
                             .foregroundStyle(ThemeTokens.colors.ink)
                             .frame(width: 44, height: 44)
                             .background(
@@ -243,7 +242,7 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
 
                     Text("Settings")
-                        .font(AppTypography.display(size: 28, weight: .regular))
+                        .font(.title.bold())
                         .foregroundStyle(ThemeTokens.colors.ink)
                 }
             }
@@ -262,8 +261,7 @@ struct SettingsView: View {
 
     private func sectionLabel(_ title: String) -> some View {
         Text(title)
-            .font(AppTypography.mono(size: 10, weight: .regular))
-            .tracking(1.0)
+            .font(.caption2)
             .foregroundStyle(ThemeTokens.colors.inkDim)
             .padding(.top, 28)
             .padding(.bottom, 10)
@@ -272,7 +270,7 @@ struct SettingsView: View {
 
     private func sectionHint(_ text: String) -> some View {
         Text(text)
-            .font(AppTypography.monoXS)
+            .font(.footnote)
             .foregroundStyle(ThemeTokens.colors.inkDim)
             .padding(.top, 8)
             .padding(.leading, 4)
@@ -305,10 +303,10 @@ struct SettingsView: View {
     private var apiBaseURLRow: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("API base URL")
-                .font(AppTypography.body)
+                .font(.body)
                 .foregroundStyle(ThemeTokens.colors.ink)
             TextField(BackendClient.defaultBaseURLString, text: $apiBaseURL)
-                .font(AppTypography.monoXS)
+                .font(.footnote)
                 .foregroundStyle(ThemeTokens.colors.inkDim)
                 .keyboardType(.URL)
                 .autocorrectionDisabled()
@@ -323,10 +321,10 @@ struct SettingsView: View {
         HStack {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(AppTypography.body)
+                    .font(.body)
                     .foregroundStyle(ThemeTokens.colors.ink)
                 Text(detail)
-                    .font(AppTypography.monoXS)
+                    .font(.footnote)
                     .foregroundStyle(ThemeTokens.colors.inkDim)
             }
             Spacer()
@@ -341,11 +339,11 @@ struct SettingsView: View {
     private func settingsValueRow(title: String, value: String) -> some View {
         HStack {
             Text(title)
-                .font(AppTypography.body)
+                .font(.body)
                 .foregroundStyle(ThemeTokens.colors.ink)
             Spacer()
             Text(value)
-                .font(AppTypography.monoSM)
+                .font(.subheadline)
                 .foregroundStyle(ThemeTokens.colors.inkDim)
         }
         .frame(minHeight: 56)
@@ -356,17 +354,17 @@ struct SettingsView: View {
         HStack {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(AppTypography.body)
+                    .font(.body)
                     .foregroundStyle(ThemeTokens.colors.ink)
                 if let detail {
                     Text(detail)
-                        .font(AppTypography.monoXS)
+                        .font(.footnote)
                         .foregroundStyle(ThemeTokens.colors.inkDim)
                 }
             }
             Spacer()
             Image(systemName: icon)
-                .font(.system(size: 13, weight: .medium))
+                .font(.footnote)
                 .foregroundStyle(ThemeTokens.colors.inkDim)
         }
         .frame(minHeight: 56)
