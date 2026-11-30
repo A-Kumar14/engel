@@ -6,7 +6,8 @@
 import SwiftUI
 import SwiftData
 
-/// The home tab: greeting, the two fields, counts, this week's noticing card and the sort queue.
+/// The home tab: the prompt, the two globes as quiet tiles, what's waiting to sort,
+/// this week's noticing, and the capture actions.
 struct HomePage: View {
     @Environment(\.modelContext) private var modelContext
 
@@ -21,11 +22,8 @@ struct HomePage: View {
         sort: \SDEntry.createdAt,
         order: .reverse
     ) private var redEntries: [SDEntry]
-    @Query(
-        filter: #Predicate<SDEntry> { entry in entry.globe == "unsorted" },
-        sort: \SDEntry.createdAt,
-        order: .reverse
-    ) private var unsortedEntries: [SDEntry]
+    @Query(filter: #Predicate<SDEntry> { entry in entry.globe == "unsorted" })
+    private var unsortedEntries: [SDEntry]
     @Query(sort: \SDInsight.createdAt, order: .reverse) private var existingInsights: [SDInsight]
 
     @Binding var selectedTab: HomeTab
@@ -38,49 +36,61 @@ struct HomePage: View {
     let transitionNamespace: Namespace.ID
     let onRecordTap: () -> Void
 
-    private var greenCount: Int { greenEntries.count }
-    private var redCount: Int { redEntries.count }
-    private var unsortedCount: Int { unsortedEntries.count }
-
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                homeGreeting
+            VStack(alignment: .leading, spacing: 28) {
+                HomeGreeting(lastEntryDate: allEntries.first?.createdAt)
 
-                // Two breathing fields, side by side. Each zooms into its globe.
-                HStack(spacing: 20) {
-                    globeField(.green)
-                    globeField(.red)
+                HStack(spacing: 12) {
+                    GlobeTile(
+                        tone: .green,
+                        count: greenEntries.count,
+                        latestText: greenEntries.first?.content,
+                        transitionNamespace: transitionNamespace
+                    ) {
+                        navigationPath.append(AppDestination.globeDetail(.green))
+                    }
+                    GlobeTile(
+                        tone: .red,
+                        count: redEntries.count,
+                        latestText: redEntries.first?.content,
+                        transitionNamespace: transitionNamespace
+                    ) {
+                        navigationPath.append(AppDestination.globeDetail(.red))
+                    }
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 32)
-
-                countsRow
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.top, 16)
 
                 VStack(spacing: 12) {
-                    if let insight = viewModel.currentInsight {
-                        noticingCard(insight)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    if unsortedEntries.count > 0 {
+                        SortQueueRow(count: unsortedEntries.count) {
+                            globeFilter = .unsorted
+                            selectedTab = .entries
+                        }
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
 
-                    if unsortedCount > 0 {
-                        sortQueueRow
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    if let insightTitle = viewModel.currentInsight?.title {
+                        NoticingCard(title: insightTitle) {
+                            navigationPath.append(AppDestination.constellation)
+                        }
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
-                .padding(.top, 28)
-                .animation(.smooth, value: unsortedCount > 0)
-                .animation(.smooth, value: viewModel.currentInsight?.id)
+                .animation(.smooth, value: unsortedEntries.count > 0)
+                .animation(.smooth, value: viewModel.currentInsight?.title)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 20)
+            .padding(.top, 8)
             .padding(.bottom, 24)
         }
         // Actions sit in the safe area so scrolled content never slides under them.
         .safeAreaInset(edge: .bottom) {
-            actions
+            HomeActions(
+                recordingState: recordingManager.state,
+                recordingError: recordingError,
+                onWrite: { selectedTab = .capture },
+                onRecord: onRecordTap
+            )
         }
         .task {
             await viewModel.pollHealth()
@@ -93,132 +103,162 @@ struct HomePage: View {
             )
         }
     }
+}
 
-    // MARK: - Globes
+// MARK: - Greeting
 
-    private func globeField(_ tone: GlobeTone) -> some View {
-        Button {
-            navigationPath.append(AppDestination.globeDetail(tone))
-        } label: {
-            EngelField(tone: tone == .green ? .green : .red, size: 160)
-        }
-        .buttonStyle(.plain)
-        .matchedTransitionSource(id: tone, in: transitionNamespace)
-        .accessibilityLabel(tone == .green ? "Green globe" : "Red globe")
-    }
+/// "Evening." over the standing question. Mentions a quiet stretch without judging it.
+struct HomeGreeting: View {
+    let lastEntryDate: Date?
 
-    // MARK: - Greeting
-
-    private var homeGreeting: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(greetingLine1)
-                .font(.title2.bold())
-                .foregroundStyle(ThemeTokens.colors.ink)
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(firstLine)
+                .font(.title3)
+                .foregroundStyle(.secondary)
             Text("What\u{2019}s true right now?")
-                .font(.title2)
-                .foregroundStyle(ThemeTokens.colors.inkDim)
+                .font(.title.bold())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
-    private var greetingLine1: String {
-        if let days = daysQuiet {
-            return "\(days) days quiet. That\u{2019}s fine."
+    private var firstLine: String {
+        if let lastEntryDate {
+            let days = Calendar.current.dateComponents([.day], from: lastEntryDate, to: .now).day ?? 0
+            if days >= 3 { return "\(days) days quiet. That\u{2019}s fine." }
         }
-        return timeOfDayGreeting
-    }
-
-    private var timeOfDayGreeting: String {
-        let hour = Calendar.current.component(.hour, from: Date())
-        switch hour {
+        switch Calendar.current.component(.hour, from: .now) {
         case 5..<12:  return "Morning."
         case 12..<17: return "Afternoon."
         case 17..<22: return "Evening."
         default:      return "Late."
         }
     }
+}
 
-    /// Returns the days since the most recent entry if that gap is ≥ 3.
-    /// nil means an entry exists within the last 3 days, or there are no entries.
-    private var daysQuiet: Int? {
-        guard let last = allEntries.first?.createdAt else { return nil }
-        let days = Calendar.current.dateComponents([.day], from: last, to: Date()).day ?? 0
-        return days >= 3 ? days : nil
-    }
+// MARK: - Globe tile
 
-    // MARK: - Counts row
+/// One globe as a quiet tile: a signal dot, the count, and the latest fragment.
+/// Tapping zooms into the globe.
+struct GlobeTile: View {
+    let tone: GlobeTone
+    let count: Int
+    let latestText: String?
+    let transitionNamespace: Namespace.ID
+    let action: () -> Void
 
-    private var countsRow: some View {
-        HStack(spacing: 10) {
-            Text("\(greenCount) green")
-                .foregroundStyle(ThemeTokens.colors.greenInk)
-                .contentTransition(.numericText(value: Double(greenCount)))
-            Text("\u{00B7}")
-                .foregroundStyle(ThemeTokens.colors.inkFaint)
-            Text("\(redCount) red")
-                .foregroundStyle(ThemeTokens.colors.redInk)
-                .contentTransition(.numericText(value: Double(redCount)))
-        }
-        .font(.subheadline.weight(.medium))
-        .animation(.snappy, value: greenCount)
-        .animation(.snappy, value: redCount)
-    }
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(tone.color)
+                        .frame(width: 8, height: 8)
+                    Text(tone.name)
+                        .font(.subheadline.weight(.semibold))
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
 
-    // MARK: - Cards
+                Text(count, format: .number)
+                    .font(.title.bold())
+                    .contentTransition(.numericText(value: Double(count)))
+                    .animation(.snappy, value: count)
 
-    private func noticingCard(_ insight: SDInsight) -> some View {
-        Button {
-            navigationPath.append(AppDestination.constellation)
-        } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Noticing")
+                Text(latestText ?? "Nothing here yet")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                Text(insight.title)
-                    .font(.body)
-                    .foregroundStyle(.primary)
+                    .lineLimit(2, reservesSpace: true)
                     .multilineTextAlignment(.leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
-            .background(.fill.quinary, in: .rect(cornerRadius: 20))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.fill.quinary, in: .rect(cornerRadius: 22))
+            .contentShape(.rect(cornerRadius: 22))
         }
         .buttonStyle(.plain)
+        .matchedTransitionSource(id: tone, in: transitionNamespace)
+        .accessibilityLabel("\(tone.label), \(count) fragments")
+        .accessibilityHint("Opens the \(tone.name.lowercased()) globe")
     }
+}
 
-    private var sortQueueRow: some View {
-        Button {
-            globeFilter = .unsorted
-            selectedTab = .entries
-        } label: {
+// MARK: - Sort queue
+
+struct SortQueueRow: View {
+    let count: Int
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
             HStack(spacing: 12) {
-                SoftPulsingDot()
+                Image(systemName: "tray.and.arrow.down")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 28)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(unsortedCount) waiting to sort")
+                    Text("\(count) waiting to sort")
                         .font(.body)
-                        .foregroundStyle(.primary)
-                        .contentTransition(.numericText(value: Double(unsortedCount)))
+                        .contentTransition(.numericText(value: Double(count)))
                     Text("Whenever you\u{2019}re ready")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
 
-                Spacer()
+                Spacer(minLength: 0)
 
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.tertiary)
             }
             .padding(16)
-            .background(.fill.quinary, in: .rect(cornerRadius: 20))
+            .background(.fill.quinary, in: .rect(cornerRadius: 22))
+            .contentShape(.rect(cornerRadius: 22))
+        }
+        .buttonStyle(.plain)
+        .animation(.snappy, value: count)
+    }
+}
+
+// MARK: - Noticing
+
+struct NoticingCard: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 6) {
+                Label("Noticing", systemImage: "sparkle")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Text(title)
+                    .font(.body)
+                    .multilineTextAlignment(.leading)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.fill.quinary, in: .rect(cornerRadius: 22))
+            .contentShape(.rect(cornerRadius: 22))
         }
         .buttonStyle(.plain)
     }
+}
 
-    // MARK: - Actions
+// MARK: - Actions
 
-    private var actions: some View {
+/// The floating capture row: Write is the one prominent action, Record sits beside it.
+struct HomeActions: View {
+    let recordingState: RecordingState
+    let recordingError: String?
+    let onWrite: () -> Void
+    let onRecord: () -> Void
+
+    var body: some View {
         VStack(spacing: 10) {
             if let recordingError {
                 Text(recordingError)
@@ -228,19 +268,21 @@ struct HomePage: View {
                     .transition(.opacity)
             }
 
-            HStack(spacing: 10) {
-                Button {
-                    selectedTab = .capture
-                } label: {
-                    Label("Write", systemImage: "square.and.pencil")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.glassProminent)
+            GlassEffectContainer(spacing: 10) {
+                HStack(spacing: 10) {
+                    Button(action: onWrite) {
+                        Label("Write", systemImage: "square.and.pencil")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glassProminent)
+                    // The accent is the label color, so the label takes the background color for contrast.
+                    .foregroundStyle(Color(.systemBackground))
 
-                RecordButton(state: recordingManager.state, action: onRecordTap)
+                    RecordButton(state: recordingState, action: onRecord)
+                }
+                .controlSize(.large)
+                .buttonBorderShape(.capsule)
             }
-            .controlSize(.large)
-            .buttonBorderShape(.capsule)
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 8)

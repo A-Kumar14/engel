@@ -66,7 +66,6 @@ struct SortView: View {
             }
         }
         .animation(.smooth, value: savedEntry != nil)
-        .background(ThemeTokens.colors.bg)
         .navigationTitle(savedEntry == nil ? "Sort" : "Saved")
         .navigationSubtitle(savedEntry == nil
             ? (isTextPath ? "Place it where it belongs." : "The sort is the practice. Decide.")
@@ -96,15 +95,12 @@ struct SortView: View {
                     Text("Assign to globe")
                         .font(.headline)
 
-                    GlassEffectContainer(spacing: 10) {
-                        HStack(spacing: 10) {
-                            globeButton(.green, tint: ThemeTokens.colors.greenInk)
-                            globeButton(.mixed, tint: ThemeTokens.colors.ink)
-                            globeButton(.red, tint: ThemeTokens.colors.redInk)
-                        }
-                        .controlSize(.large)
-                        .buttonBorderShape(.capsule)
+                    Picker("Globe", selection: $selectedGlobe.animation(.snappy)) {
+                        Text("Green").tag(GlobeType.green)
+                        Text("Mixed").tag(GlobeType.mixed)
+                        Text("Red").tag(GlobeType.red)
                     }
+                    .pickerStyle(.segmented)
 
                     Text("Tags are assigned automatically after save.")
                         .font(.footnote)
@@ -116,10 +112,12 @@ struct SortView: View {
         }
         .safeAreaInset(edge: .bottom) {
             Button(action: save) {
-                Text("Save to globe")
+                Text("Save to Globe")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.glassProminent)
+            // The accent is the label color, so the label takes the background color for contrast.
+            .foregroundStyle(Color(.systemBackground))
             .controlSize(.large)
             .buttonBorderShape(.capsule)
             .padding(.horizontal, 20)
@@ -138,7 +136,7 @@ struct SortView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Label {
-                    Text("Saved to \(selectedGlobe.title.lowercased()) globe.")
+                    Text("Saved to the \(selectedGlobe.title.lowercased()) globe")
                 } icon: {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(globeColor)
@@ -176,6 +174,8 @@ struct SortView: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.glassProminent)
+            // The accent is the label color, so the label takes the background color for contrast.
+            .foregroundStyle(Color(.systemBackground))
             .controlSize(.large)
             .buttonBorderShape(.capsule)
             .padding(.horizontal, 20)
@@ -195,7 +195,7 @@ struct SortView: View {
                 .font(.headline)
                 .padding(.top, 12)
 
-            ForEach(Array(echoes.enumerated()), id: \.offset) { _, echo in
+            ForEach(echoes, id: \.entry.persistentModelID) { echo in
                 Button {
                     detailEntry = echo.entry
                 } label: {
@@ -221,25 +221,6 @@ struct SortView: View {
         let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.count > 100 else { return trimmed }
         return String(trimmed.prefix(100)).trimmingCharacters(in: .whitespacesAndNewlines) + "\u{2026}"
-    }
-
-    // MARK: - Globe button
-
-    /// The selected globe is a prominent glass capsule in its color; the others are plain glass.
-    @ViewBuilder
-    private func globeButton(_ globe: GlobeType, tint: Color) -> some View {
-        let label = Text(globe.title).frame(maxWidth: .infinity)
-        if selectedGlobe == globe {
-            Button { } label: { label }
-                .buttonStyle(.glassProminent)
-                .tint(tint)
-                .accessibilityAddTraits(.isSelected)
-        } else {
-            Button {
-                withAnimation(.snappy) { selectedGlobe = globe }
-            } label: { label }
-                .buttonStyle(.glass)
-        }
     }
 
     // MARK: - Save

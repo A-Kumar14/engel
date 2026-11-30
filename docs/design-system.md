@@ -1,53 +1,32 @@
 # Design System
 
-## Color Tokens
-- `bg`: `#0a0a0b`
-- `bg-elevated`: `#0f0f11`
-- `ink`: `#f4f1ea`
-- `ink-dim`: `#8a857c`
-- `ink-faint`: `#3a3731`
-- `green`: `#4ade80`
-- `green-deep`: `#14532d`
-- `red`: `#f87171`
-- `red-deep`: `#4c1414`
-- `line`: `rgba(244, 241, 234, 0.08)`
+## Color
+Monochrome. Follow the system appearance; there is no in-app appearance setting (HIG `dark-mode.md` › Best practices).
+| Role | Value |
+| --- | --- |
+| Background | System background: white in light mode, black in dark |
+| Text | `.primary`, `.secondary`, `.tertiary` (label colors) |
+| Accent and primary actions | The label color: black capsule in light mode, white in dark |
+| Cards and tiles | `.fill.quinary` |
+| Globe signal (dots, fills) | `systemGreen`, `systemRed` |
+| Globe signal as text | `greenInk` / `redInk` in `Tokens.swift`, darker in light mode for contrast |
+- Green and red are signal colors only. Never as backgrounds, never on controls.
+- No painted backgrounds under bars; let the scroll edge effect work.
+- Constellation is the one always-dark screen: an immersive visualization, which `dark-mode.md` allows.
 
 ## Typography
 - System font only (SF Pro), through SwiftUI text styles so Dynamic Type and Bold Text work. No bundled fonts.
 - Hierarchy comes from text style, weight and color (`ink`, `inkDim`), not from letter-spacing or case.
 - Weights: Regular and Semibold. Bold only for screen titles. Never Light, Thin or Ultralight.
-- Sentence case everywhere: buttons, section headers, labels. No all-caps, no tracking, no italics for emphasis.
+- Title-style capitalization for buttons, menu items, navigation titles and tab labels (HIG `buttons.md`, `menus.md`). Sentence case for section headers, body text and footnotes. No all-caps, no tracking, no italics for emphasis.
 - `.monospacedDigit()` for timers and counts that change in place.
 
 ## Spacing Scale
 - `4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 120`
 
-## Globe Treatment
-- Base size reference: `132pt` to `168pt` circles depending on context.
-- Green globe radial gradient:
-  - center `#4ade80`
-  - mid `rgba(74, 222, 128, 0.78)`
-  - edge `#14532d`
-  - outer falloff `rgba(10, 10, 11, 0.96)`
-- Red globe radial gradient:
-  - center `#f87171`
-  - mid `rgba(248, 113, 113, 0.78)`
-  - edge `#4c1414`
-  - outer falloff `rgba(10, 10, 11, 0.96)`
-- Stroke: `1pt` line with `rgba(244, 241, 234, 0.08)`
-- Inset shadow:
-  - highlight `rgba(244, 241, 234, 0.10)` at top-left
-  - inner shade `rgba(0, 0, 0, 0.28)` at bottom-right
-- Outer shadow:
-  - blur `18`
-  - y offset `3`
-  - opacity `0.22`
-- Pulse ring animation:
-  - duration `2.4s`
-  - easing `easeInOut`
-  - scale `1.0 -> 1.08`
-  - opacity `0.16 -> 0`
-  - max two simultaneous rings
+## Globes
+- Each globe is a tile on Home: signal dot and name, the count, the latest fragment. Tapping zooms into the globe.
+- No gradients, glows, particles or pulsing. Color is the dot.
 
 ## Type Hierarchy
 | Role | Text style |
@@ -61,6 +40,8 @@
 
 ## Buttons
 System button styles only. No hand-drawn button backgrounds, borders or shadows.
+- Prominent buttons set `.foregroundStyle(Color(.systemBackground))` on the label. The accent is the label color, so without it the label is white on white in dark mode.
+- Liquid Glass only on the floating functional layer (bars, the bottom action row, sheets). Buttons inside scrolling content use `.borderedProminent` / `.bordered`.
 | Use | Style |
 | --- | --- |
 | One primary action per screen (Save, Continue, Write) | `.glassProminent`, `.controlSize(.large)`, capsule |
@@ -68,7 +49,7 @@ System button styles only. No hand-drawn button backgrounds, borders or shadows.
 | Toolbar actions | Plain `Button` / `Menu` in `.toolbar`; the system draws the glass |
 | Small inline actions (tags, Add) | `.bordered`, `.controlSize(.small)`, capsule |
 | Destructive | `role: .destructive` in a `Form`, `Menu` or alert |
-| Tappable content (rows, cards, globes) | `.plain` |
+| Tappable content (rows, cards, globe tiles) | `.plain` |
 - Group neighbouring glass buttons in a `GlassEffectContainer`.
 - Selection among a few options: a segmented `Picker`, or glass buttons where the selected one is `.glassProminent` with a tint.
 - Navigation, titles and back buttons come from `NavigationStack`, never drawn by hand. Tabs are a system `TabView`.
@@ -80,16 +61,7 @@ System button styles only. No hand-drawn button backgrounds, borders or shadows.
 - Respect Reduce Motion; the system animations above already do.
 
 ## Inputs
-- Minimum height: `44pt`
-- Background: `bg-elevated`
-- Border: `1pt` using `line`
-- Text: `ink`
-- Placeholder: `ink-dim`
-- Editable fields use `.body`
+- Editable fields use `.body` and system text field styles.
 
 ## Cards
-- Background: `bg-elevated`
-- Border: `1pt` using `line`
-- Radius: `16pt`
-- Internal padding: `16pt` or `20pt`
-- Avoid heavy blur or oversized glass effects; surfaces should feel native and restrained
+- Background `.fill.quinary`, corner radius 22, padding 16. No borders, no shadows, no glass.

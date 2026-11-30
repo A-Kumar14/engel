@@ -10,8 +10,6 @@ import SwiftData
 
 @main
 struct engelApp: App {
-    @AppStorage("usesSystemAppearance") private var usesSystemAppearance = true
-    @AppStorage("prefersDarkMode") private var prefersDarkMode = true
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
 
     var body: some Scene {
@@ -25,16 +23,11 @@ struct engelApp: App {
                     }
                 } else {
                     ContentView()
-                        .tint(ThemeTokens.colors.ink)
                 }
             }
-            .preferredColorScheme(preferredColorScheme)
+            // Monochrome accent: prominent actions are black in light mode, white in dark.
+            .tint(ThemeTokens.colors.ink)
         }
         .modelContainer(for: [SDEntry.self, SDInsight.self])
-    }
-
-    private var preferredColorScheme: ColorScheme? {
-        if usesSystemAppearance { return nil }
-        return prefersDarkMode ? .dark : .light
     }
 }

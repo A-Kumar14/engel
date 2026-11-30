@@ -22,7 +22,6 @@ struct OnboardingView: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 16)
         }
-        .background(Color(.systemBackground))
     }
 
     // MARK: - Pages
@@ -31,21 +30,22 @@ struct OnboardingView: View {
         VStack(spacing: 32) {
             Spacer()
 
-            // The two globes, breathing as they do on Home
-            HStack(spacing: -24) {
-                EngelField(tone: .green, size: 130)
-                EngelField(tone: .red, size: 130)
+            // The two globes, as the plain signal dots used across the app
+            HStack(spacing: 14) {
+                Circle().fill(ThemeTokens.colors.green)
+                Circle().fill(ThemeTokens.colors.red)
             }
+            .frame(width: 92, height: 39)
             .accessibilityHidden(true)
 
             VStack(spacing: 14) {
                 Text("Engel")
                     .font(.largeTitle.bold())
-                    .foregroundStyle(ThemeTokens.colors.ink)
+                    .foregroundStyle(.primary)
 
                 Text("A green globe for what gives you energy.\nA red globe for what weighs you down.")
                     .font(.subheadline)
-                    .foregroundStyle(ThemeTokens.colors.inkDim)
+                    .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .lineSpacing(4)
             }
@@ -68,13 +68,13 @@ struct OnboardingView: View {
             }
 
             VStack(spacing: 8) {
-                Text("The daily loop")
+                Text("The Daily Loop")
                     .font(.title.bold())
-                    .foregroundStyle(ThemeTokens.colors.ink)
+                    .foregroundStyle(.primary)
 
                 Text("Capture first. Meaning comes later.")
                     .font(.subheadline)
-                    .foregroundStyle(ThemeTokens.colors.inkDim)
+                    .foregroundStyle(.secondary)
             }
 
             Spacer()
@@ -96,13 +96,13 @@ struct OnboardingView: View {
             }
 
             VStack(spacing: 8) {
-                Text("Your space, your rules")
+                Text("Your Space, Your Rules")
                     .font(.title.bold())
-                    .foregroundStyle(ThemeTokens.colors.ink)
+                    .foregroundStyle(.primary)
 
                 Text("We notice patterns.\nWe never prescribe.")
                     .font(.subheadline)
-                    .foregroundStyle(ThemeTokens.colors.inkDim)
+                    .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .lineSpacing(4)
             }
@@ -134,11 +134,13 @@ struct OnboardingView: View {
                         onComplete()
                     }
                 } label: {
-                    Text(page < 2 ? "Continue" : "Get started")
+                    Text(page < 2 ? "Continue" : "Get Started")
                         .contentTransition(.opacity)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glassProminent)
+                // The accent is the label color, so the label takes the background color for contrast.
+                .foregroundStyle(Color(.systemBackground))
             }
             .controlSize(.large)
             .buttonBorderShape(.capsule)
@@ -152,20 +154,20 @@ struct OnboardingView: View {
         HStack(spacing: 16) {
             Image(systemName: icon)
                 .font(.callout)
-                .foregroundStyle(ThemeTokens.colors.ink.opacity(0.7))
+                .foregroundStyle(.secondary)
                 .frame(width: 36, height: 36)
                 .background(
-                    Circle().fill(ThemeTokens.colors.ink.opacity(0.08))
+                    Circle().fill(.fill.tertiary)
                 )
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.headline)
-                    .foregroundStyle(ThemeTokens.colors.ink)
+                    .foregroundStyle(.primary)
 
                 Text(detail)
                     .font(.footnote)
-                    .foregroundStyle(ThemeTokens.colors.inkDim)
+                    .foregroundStyle(.secondary)
             }
 
             Spacer()
@@ -175,12 +177,12 @@ struct OnboardingView: View {
     private func principleRow(_ text: String) -> some View {
         HStack(spacing: 12) {
             Circle()
-                .fill(ThemeTokens.colors.ink.opacity(0.2))
+                .fill(.tertiary)
                 .frame(width: 6, height: 6)
 
             Text(text)
                 .font(.subheadline)
-                .foregroundStyle(ThemeTokens.colors.ink.opacity(0.85))
+                .foregroundStyle(.primary)
 
             Spacer()
         }

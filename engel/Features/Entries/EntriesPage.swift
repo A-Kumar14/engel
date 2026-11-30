@@ -6,104 +6,116 @@
 import SwiftUI
 import SwiftData
 
-/// The Entries tab: search, globe filter chips and the fragment list.
+/// The Entries tab: system search, a globe filter menu, and the fragment list.
 struct EntriesPage: View {
-    @Query(sort: \SDEntry.createdAt, order: .reverse) private var allEntries: [SDEntry]
-    @Query(
-        filter: #Predicate<SDEntry> { entry in entry.globe == "green" },
-        sort: \SDEntry.createdAt,
-        order: .reverse
-    ) private var greenEntries: [SDEntry]
-    @Query(
-        filter: #Predicate<SDEntry> { entry in entry.globe == "red" },
-        sort: \SDEntry.createdAt,
-        order: .reverse
-    ) private var redEntries: [SDEntry]
-    @Query(
-        filter: #Predicate<SDEntry> { entry in entry.globe == "mixed" },
-        sort: \SDEntry.createdAt,
-        order: .reverse
-    ) private var mixedEntries: [SDEntry]
-    @Query(
-        filter: #Predicate<SDEntry> { entry in entry.globe == "unsorted" },
-        sort: \SDEntry.createdAt,
-        order: .reverse
-    ) private var unsortedEntries: [SDEntry]
-
     @Binding var searchText: String
     @Binding var globeFilter: GlobeType?
     @Binding var selectedEntry: SDEntry?
 
-    private var filteredEntries: [SDEntry] {
-        var result: [SDEntry] = {
-            guard let globeFilter else { return allEntries }
-            switch globeFilter {
-            case .green: return greenEntries
-            case .red: return redEntries
-            case .mixed: return mixedEntries
-            case .unsorted: return unsortedEntries
-            }
-        }()
-        if !searchText.isEmpty {
-            result = result.filter {
-                $0.content.localizedCaseInsensitiveContains(searchText)
-                || $0.pointers.contains { $0.localizedCaseInsensitiveContains(searchText) }
+    var body: some View {
+        // Rebuilt with a new query when the filter changes; the id keeps list state per filter.
+        EntriesList(globe: globeFilter, searchText: searchText) { entry in
+            selectedEntry = entry
+        }
+        .id(globeFilter)
+        .searchable(text: $searchText, prompt: "Search entries or tags")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                EntriesFilterMenu(globeFilter: $globeFilter)
             }
         }
-        return result
+        .navigationSubtitle(globeFilter.map { "Showing \($0.title.lowercased())" } ?? "Your fragments, kept visible.")
     }
+}
 
-    private var isFiltering: Bool { globeFilter != nil || !searchText.isEmpty }
+// MARK: - Filter menu
+
+struct EntriesFilterMenu: View {
+    @Binding var globeFilter: GlobeType?
 
     var body: some View {
-        List {
-            ForEach(filteredEntries) { entry in
-                Button {
-                    selectedEntry = entry
-                } label: {
-                    EntryCard(entry: entry)
+        Menu {
+            Picker("Globe", selection: $globeFilter.animation(.smooth)) {
+                Text("All").tag(GlobeType?.none)
+                ForEach(GlobeType.allCases) { globe in
+                    Text(globe.title).tag(GlobeType?.some(globe))
                 }
-                .buttonStyle(.plain)
-                .listRowBackground(Color.clear)
             }
+        } label: {
+            Label(
+                "Filter",
+                systemImage: globeFilter == nil
+                    ? "line.3.horizontal.decrease"
+                    : "line.3.horizontal.decrease.circle.fill"
+            )
+            .contentTransition(.symbolEffect(.replace))
+        }
+    }
+}
+
+// MARK: - List
+
+/// Fragments for one globe (or all). The globe filter runs in the store query; the text
+/// search runs only when the query results or the search text change, not on every render.
+struct EntriesList: View {
+    @Query private var entries: [SDEntry]
+    let searchText: String
+    let onSelect: (SDEntry) -> Void
+    private let isFiltered: Bool
+
+    @State private var visibleEntries: [SDEntry] = []
+
+    init(globe: GlobeType?, searchText: String, onSelect: @escaping (SDEntry) -> Void) {
+        self.searchText = searchText
+        self.onSelect = onSelect
+        self.isFiltered = globe != nil
+        if let key = globe?.rawValue {
+            _entries = Query(
+                filter: #Predicate<SDEntry> { $0.globe == key },
+                sort: \SDEntry.createdAt,
+                order: .reverse
+            )
+        } else {
+            _entries = Query(sort: \SDEntry.createdAt, order: .reverse)
+        }
+    }
+
+    var body: some View {
+        List(visibleEntries) { entry in
+            Button {
+                onSelect(entry)
+            } label: {
+                EntryCard(entry: entry)
+            }
+            .buttonStyle(.plain)
         }
         .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .animation(.smooth, value: filteredEntries.map(\.id))
+        .animation(.smooth, value: visibleEntries)
         .overlay {
-            if filteredEntries.isEmpty {
-                if isFiltering {
+            if visibleEntries.isEmpty {
+                if isFiltered || !searchText.isEmpty {
                     ContentUnavailableView.search(text: searchText)
                 } else {
                     ContentUnavailableView(
-                        "No entries yet",
+                        "No Entries Yet",
                         systemImage: "tray",
                         description: Text("Fragments you write or record show up here.")
                     )
                 }
             }
         }
-        .searchable(text: $searchText, prompt: "Search entries or tags")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Picker("Globe", selection: $globeFilter.animation(.smooth)) {
-                        Text("All").tag(GlobeType?.none)
-                        ForEach(GlobeType.allCases) { globe in
-                            Text(globe.title).tag(GlobeType?.some(globe))
-                        }
-                    }
-                } label: {
-                    Label(
-                        "Filter",
-                        systemImage: globeFilter == nil
-                            ? "line.3.horizontal.decrease"
-                            : "line.3.horizontal.decrease.circle.fill"
-                    )
-                    .contentTransition(.symbolEffect(.replace))
-                }
-            }
+        .onChange(of: entries, initial: true) { updateVisible() }
+        .onChange(of: searchText) { updateVisible() }
+    }
+
+    private func updateVisible() {
+        guard !searchText.isEmpty else {
+            visibleEntries = entries
+            return
         }
-        .navigationSubtitle(globeFilter.map { "Showing \($0.title.lowercased())" } ?? "Your fragments, kept visible.")
+        visibleEntries = entries.filter {
+            $0.content.localizedStandardContains(searchText)
+            || $0.pointers.contains { $0.localizedStandardContains(searchText) }
+        }
     }
 }

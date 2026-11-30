@@ -103,8 +103,7 @@ struct AskLedgerView: View {
             .padding(.bottom, 8)
             .animation(.smooth, value: showSuggestions)
         }
-        .background(ThemeTokens.colors.bg)
-        .navigationTitle("Ask your ledger")
+        .navigationTitle("Ask Your Ledger")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -173,6 +172,8 @@ struct AskLedgerView: View {
                 .labelStyle(.iconOnly)
                 .font(.body.weight(.semibold))
                 .buttonStyle(.glassProminent)
+                // The accent is the label color, so the label takes the background color for contrast.
+                .foregroundStyle(Color(.systemBackground))
                 .buttonBorderShape(.circle)
                 .disabled(!canSend)
                 .padding(6)

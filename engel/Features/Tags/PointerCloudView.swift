@@ -61,14 +61,13 @@ struct PointerCloudView: View {
             .padding(.bottom, 48)
         }
         .animation(.smooth, value: cachedPointerCounts.map(\.tag))
-        .background(ThemeTokens.colors.bg)
         .navigationTitle("Tags")
         .navigationBarTitleDisplayMode(.large)
         .task(id: cacheToken) {
             rebuildCache()
         }
         .alert("Remove tag?", isPresented: $showDeleteAlert, presenting: tagToDelete) { tag in
-            Button("Remove from all entries", role: .destructive) {
+            Button("Remove from All Entries", role: .destructive) {
                 removeTag(tag)
             }
             Button("Cancel", role: .cancel) {}

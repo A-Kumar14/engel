@@ -50,7 +50,6 @@ struct ContentView: View {
                     )
                     .navigationTitle("Engel")
                     .toolbar { homeToolbar }
-                    .background(ThemeTokens.colors.bg)
                     .navigationDestination(for: AppDestination.self) { destination(for: $0, path: $homePath) }
                 }
             }
@@ -63,7 +62,6 @@ struct ContentView: View {
                         selectedEntry: $selectedEntry
                     )
                     .navigationTitle("Entries")
-                    .background(ThemeTokens.colors.bg)
                 }
             }
 
@@ -77,7 +75,6 @@ struct ContentView: View {
                     )
                     .navigationTitle("Write")
                     .navigationSubtitle("Write what\u{2019}s true. Sort it after.")
-                    .background(ThemeTokens.colors.bg)
                     .navigationDestination(for: AppDestination.self) { destination(for: $0, path: $writePath) }
                 }
             }
@@ -101,7 +98,7 @@ struct ContentView: View {
     @ToolbarContentBuilder
     private var homeToolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            Button("Ask your ledger", systemImage: "text.bubble") {
+            Button("Ask Your Ledger", systemImage: "text.bubble") {
                 homePath.append(AppDestination.askLedger)
             }
         }
@@ -113,7 +110,7 @@ struct ContentView: View {
                 Button("Constellation", systemImage: "sparkle") {
                     homePath.append(AppDestination.constellation)
                 }
-                Button("Manage tags", systemImage: "tag") {
+                Button("Manage Tags", systemImage: "tag") {
                     homePath.append(AppDestination.pointerCloud)
                 }
                 Divider()

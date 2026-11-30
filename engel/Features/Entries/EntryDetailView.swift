@@ -107,6 +107,8 @@ struct EntryDetailView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save", systemImage: "checkmark", action: saveEdits)
                     .buttonStyle(.glassProminent)
+                    // The accent is the label color, so the label takes the background color for contrast.
+                    .foregroundStyle(Color(.systemBackground))
             }
         } else {
             ToolbarItem(placement: .cancellationAction) {
@@ -117,7 +119,7 @@ struct EntryDetailView: View {
                     Button("Edit", systemImage: "pencil") {
                         withAnimation(.smooth) { isEditing = true }
                     }
-                    Button("Delete entry", systemImage: "trash", role: .destructive) {
+                    Button("Delete Entry", systemImage: "trash", role: .destructive) {
                         showDeleteConfirmation = true
                     }
                 }

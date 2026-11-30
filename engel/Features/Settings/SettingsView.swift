@@ -12,8 +12,6 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.modelContext) private var modelContext
 
-    @AppStorage("prefersDarkMode") private var isDarkModeEnabled = true
-    @AppStorage("usesSystemAppearance") private var usesSystemSettings = true
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = true
     @AppStorage("backendDevMode") private var useMockTranscription = false
     @AppStorage("apiBaseURL") private var apiBaseURL = BackendClient.defaultBaseURLString
@@ -23,37 +21,17 @@ struct SettingsView: View {
 
     @State private var showClearConfirmation = false
 
-    /// System / Light / Dark, mapped onto the two stored appearance flags.
-    private enum Appearance: Hashable { case system, light, dark }
-
-    private var appearance: Binding<Appearance> {
-        Binding {
-            usesSystemSettings ? .system : (isDarkModeEnabled ? .dark : .light)
-        } set: { newValue in
-            usesSystemSettings = newValue == .system
-            if newValue != .system { isDarkModeEnabled = newValue == .dark }
-        }
-    }
-
     var body: some View {
         Form {
-            Section {
-                Picker("Appearance", selection: appearance.animation(.smooth)) {
-                    Text("System").tag(Appearance.system)
-                    Text("Light").tag(Appearance.light)
-                    Text("Dark").tag(Appearance.dark)
-                }
-            }
-
             Section("Your data") {
                 LabeledContent("Entries", value: "\(entries.count)")
                 LabeledContent("Insights", value: "\(insights.count)")
-                LabeledContent("Unique tags", value: "\(uniquePointerCount)")
+                LabeledContent("Unique Tags", value: "\(uniquePointerCount)")
             }
 
             Section {
                 ShareLink(item: exportText) {
-                    Label("Export all entries", systemImage: "square.and.arrow.up")
+                    Label("Export All Entries", systemImage: "square.and.arrow.up")
                 }
                 ShareLink(item: exportJSON) {
                     Label("Export as JSON", systemImage: "doc.text")
@@ -66,17 +44,17 @@ struct SettingsView: View {
 
             Section("About") {
                 LabeledContent("Version", value: "1.0.0")
-                Button("Privacy policy") {
+                Button("Privacy Policy") {
                     guard let url = URL(string: "https://engelapp.com/privacy") else { return }
                     openURL(url)
                 }
-                Button("Replay onboarding") {
+                Button("Replay Onboarding") {
                     hasCompletedOnboarding = false
                 }
             }
 
             Section {
-                Button("Clear all data", systemImage: "trash", role: .destructive) {
+                Button("Clear All Data", systemImage: "trash", role: .destructive) {
                     showClearConfirmation = true
                 }
             } footer: {
@@ -85,9 +63,9 @@ struct SettingsView: View {
 
             #if DEBUG
             Section("Developer") {
-                Button("Load sample data", systemImage: "tray.and.arrow.down", action: loadSampleData)
-                Toggle("Use mock transcription", isOn: $useMockTranscription)
-                TextField("API base URL", text: $apiBaseURL, prompt: Text(BackendClient.defaultBaseURLString))
+                Button("Load Sample Data", systemImage: "tray.and.arrow.down", action: loadSampleData)
+                Toggle("Use Mock Transcription", isOn: $useMockTranscription)
+                TextField("API Base URL", text: $apiBaseURL, prompt: Text(BackendClient.defaultBaseURLString))
                     .keyboardType(.URL)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
@@ -102,7 +80,6 @@ struct SettingsView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(ThemeTokens.colors.bg)
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.large)
         .alert("Clear all data?", isPresented: $showClearConfirmation) {

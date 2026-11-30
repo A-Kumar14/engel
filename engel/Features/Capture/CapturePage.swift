@@ -33,7 +33,7 @@ struct CapturePage: View {
                     .scrollDisabled(true)
                     .frame(minHeight: 280)
                     .font(.body)
-                    .foregroundStyle(ThemeTokens.colors.ink)
+                    .foregroundStyle(.primary)
                     .overlay(alignment: .topLeading) {
                         if viewModel.draftEntry.isEmpty {
                             Text("A fragment, a feeling, a half-formed thought. No one reads this but you.")
@@ -95,6 +95,8 @@ struct CapturePage: View {
                     Label("Save", systemImage: "arrow.up")
                 }
                 .buttonStyle(.glassProminent)
+                // The accent is the label color, so the label takes the background color for contrast.
+                .foregroundStyle(Color(.systemBackground))
                 .disabled(!hasDraftEntry)
             }
             .controlSize(.large)

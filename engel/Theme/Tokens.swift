@@ -7,43 +7,21 @@ enum ThemeTokens {
     static let radii = Radii()
 }
 
-// Adaptive palette — warm cream in light, near-black room in dark.
-// The dark palette is the design's source of truth per the redesign brief;
-// the light palette mirrors it in sepia/cream warmth so the journal still
-// feels paper-like for users who prefer it.
+// Engel is monochrome: system backgrounds and label colors carry the interface, and the
+// accent is the label color. Green and red are signal colors only, for the two globes.
 struct Colors {
-    // ── Surfaces ──
-    let bg          = Color(light: 0xFAF6EE, dark: 0x0C0C0E)  // page background
-    let bgDeep      = Color(light: 0xEFE9DC, dark: 0x060607)  // Write / Voice surface
-    let bgElevated  = Color(light: 0xF1ECE0, dark: 0x161619)  // raised cards
-    let bgCard      = Color(light: 0xF1ECE0, dark: 0x161619)
+    // ── Text (semantic, adapts to light / dark / increased contrast) ──
+    let ink         = Color(.label)
+    let inkDim      = Color(.secondaryLabel)
+    let inkFaint    = Color(.tertiaryLabel)
 
-    // ── Ink (text) ──
-    let ink         = Color(light: 0x1C1612, dark: 0xECE7DD)
-    let inkDim      = Color(light: 0x1C1612, dark: 0xECE7DD).opacity(0.56)
-    let inkFaint    = Color(light: 0x1C1612, dark: 0xECE7DD).opacity(0.32)
+    // ── Globe signals: dots and fills ──
+    let green       = Color(.systemGreen)
+    let red         = Color(.systemRed)
 
-    // ── Hairlines ──
-    let line        = Color(light: 0x1C1612, dark: 0xECE7DD).opacity(0.11)
-    let lineSoft    = Color(light: 0x1C1612, dark: 0xECE7DD).opacity(0.06)
-
-    // ── Greens — base / glow / ink (text accent) ──
-    // Field colors stay identical across modes so the metaphor holds; the text-
-    // accent variant inverts so it reads on whichever surface is current.
-    let green       = Color(hex: 0x2D9E5A)
-    let greenGlow   = Color(hex: 0x4FD089)
+    // ── Globe signals as text: darker in light mode for contrast on white ──
     let greenInk    = Color(light: 0x14532D, dark: 0x7FDCA5)
-    // Legacy alias kept for existing call sites.
-    let greenDeep   = Color(light: 0x14532D, dark: 0x7FDCA5)
-
-    // ── Reds — base / glow / ink (text accent) ──
-    let red         = Color(hex: 0xC0392B)
-    let redGlow     = Color(hex: 0xE0584A)
     let redInk      = Color(light: 0x8B2519, dark: 0xE58A80)
-    let redDeep     = Color(light: 0x8B2519, dark: 0xE58A80)
-
-    // ── Mixed / unsorted / soft notification dot ──
-    let amber       = Color(light: 0x8B6B2A, dark: 0xC7A86A)
 }
 
 struct Spacing {
