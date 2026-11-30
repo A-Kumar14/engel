@@ -120,6 +120,17 @@ class EntryEmbedding(Base):
     entry: Mapped[Entry] = relationship("Entry")
 
 
+class WaitlistSubscriber(Base):
+    __tablename__ = "waitlist_subscribers"
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    email: Mapped[str] = mapped_column(String(320), nullable=False, unique=True, index=True)
+    confirm_token: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True, index=True)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    confirmation_sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
 class Insight(Base):
     __tablename__ = "insights"
 

@@ -16,6 +16,8 @@ struct SettingsView: View {
     @AppStorage("prefersDarkMode") private var isDarkModeEnabled = true
     @AppStorage("usesSystemAppearance") private var usesSystemSettings = true
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = true
+    @AppStorage("backendDevMode") private var useMockTranscription = false
+    @AppStorage("apiBaseURL") private var apiBaseURL = BackendClient.defaultBaseURLString
 
     @Query(sort: \SDEntry.createdAt, order: .reverse) private var entries: [SDEntry]
     @Query(sort: \SDInsight.createdAt, order: .reverse) private var insights: [SDInsight]
@@ -25,23 +27,6 @@ struct SettingsView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             LazyVStack(alignment: .leading, spacing: 0) {
-
-                // MARK: - Account
-
-                sectionLabel("ACCOUNT")
-
-                settingsCard {
-                    NavigationLink {
-                        AccountView()
-                    } label: {
-                        settingsChevronRow(
-                            title: "Account",
-                            detail: "Phone, sign-in, privacy",
-                            icon: "chevron.right"
-                        )
-                    }
-                    .buttonStyle(.plain)
-                }
 
                 // MARK: - Appearance
 
@@ -184,7 +169,7 @@ struct SettingsView: View {
                                 Text("Load sample data")
                                     .font(AppTypography.body)
                                     .foregroundStyle(ThemeTokens.colors.green)
-                                Text("13 entries, 2 insights")
+                                Text("18 entries, 3 insights")
                                     .font(AppTypography.monoXS)
                                     .foregroundStyle(ThemeTokens.colors.inkDim)
                             }
@@ -197,6 +182,20 @@ struct SettingsView: View {
                         .padding(.horizontal, 16)
                     }
                     .buttonStyle(.plain)
+
+                    hairline
+
+                    settingsToggleRow(
+                        title: "Use mock transcription",
+                        detail: useMockTranscription
+                            ? "Recordings return a fake transcript"
+                            : "Recordings hit the real backend",
+                        isOn: $useMockTranscription
+                    )
+
+                    hairline
+
+                    apiBaseURLRow
                     #endif
                 }
 
@@ -206,10 +205,10 @@ struct SettingsView: View {
 
                 VStack(spacing: 8) {
                     Text("Authority stays with the human.")
-                        .font(Font.custom("Fraunces", size: 14).italic())
+                        .font(AppTypography.display(size: 14, italic: true))
                         .foregroundStyle(ThemeTokens.colors.inkDim)
 
-                    Text("ENGEL \u{00B7} TWO GLOBES")
+                    Text("ENGEL")
                         .font(AppTypography.mono(size: 10, weight: .regular))
                         .tracking(1.0)
                         .foregroundStyle(ThemeTokens.colors.inkFaint)
@@ -303,6 +302,23 @@ struct SettingsView: View {
 
     // MARK: - Row components
 
+    private var apiBaseURLRow: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("API base URL")
+                .font(AppTypography.body)
+                .foregroundStyle(ThemeTokens.colors.ink)
+            TextField(BackendClient.defaultBaseURLString, text: $apiBaseURL)
+                .font(AppTypography.monoXS)
+                .foregroundStyle(ThemeTokens.colors.inkDim)
+                .keyboardType(.URL)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .submitLabel(.done)
+        }
+        .frame(minHeight: 56)
+        .padding(.horizontal, 16)
+    }
+
     private func settingsToggleRow(title: String, detail: String, isOn: Binding<Bool>) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 3) {
@@ -362,68 +378,84 @@ struct SettingsView: View {
     private func loadSampleData() {
         let now = Date()
 
-        let g1 = SDEntry(content: "Had the best morning run in weeks. The air was cold and sharp and I felt completely present for once.", source: "voice", globe: .green, pointers: ["running", "presence", "mornings"])
-        g1.createdAt = now.addingTimeInterval(-1 * 86400)
+        // --- GREEN (7) ---
 
-        let g2 = SDEntry(content: "Finally shipped the feature I'd been stuck on. The fix was embarrassingly simple \u{2014} just needed to step away.", source: "text", globe: .green, pointers: ["work", "shipping", "breakthroughs"])
-        g2.createdAt = now.addingTimeInterval(-2 * 86400)
+        let g1 = SDEntry(content: "Had the best morning run in weeks. The air was cold and sharp and I felt completely present for once. No music, no podcast \u{2014} just breathing and footsteps. I think that\u{2019}s when my brain actually processes things.", source: "voice", globe: .green, pointers: ["running", "presence", "mornings", "energy"], createdAt: now.addingTimeInterval(-1 * 86400))
 
-        let g3 = SDEntry(content: "Long call with Dad. He told me about his first job out of college. I\u{2019}d never heard that story before.", source: "voice", globe: .green, pointers: ["family", "dad", "connection"])
-        g3.createdAt = now.addingTimeInterval(-3 * 86400)
+        let g2 = SDEntry(content: "Finally shipped the feature I\u{2019}d been stuck on for a week. The fix was embarrassingly simple \u{2014} just needed to step away and come back with fresh eyes. The whole team celebrated in Slack. Felt real for once, not performative.", source: "text", globe: .green, pointers: ["work", "shipping", "breakthroughs", "focus"], createdAt: now.addingTimeInterval(-2 * 86400))
 
-        let g4 = SDEntry(content: "Cooked something real for the first time in two weeks. Nothing fancy, just eggs and greens, but it felt like taking care of myself.", source: "text", globe: .green, pointers: ["cooking", "selfcare"])
-        g4.createdAt = now.addingTimeInterval(-5 * 86400)
+        let g3 = SDEntry(content: "Long call with Dad. He told me about his first job out of college, sweeping floors at a printing press. I\u{2019}d never heard that story before. He sounded younger telling it. I want to record these before they\u{2019}re gone.", source: "voice", globe: .green, pointers: ["family", "dad", "connection", "listening"], createdAt: now.addingTimeInterval(-3 * 86400))
 
-        let g5 = SDEntry(content: "Sat in the park for twenty minutes doing nothing. Didn\u{2019}t check my phone once.", source: "text", globe: .green, pointers: ["presence", "rest"])
-        g5.createdAt = now.addingTimeInterval(-7 * 86400)
+        let g4 = SDEntry(content: "Cooked a real meal for the first time in two weeks. Nothing fancy \u{2014} scrambled eggs with greens, garlic, a bit of chili oil. But standing at the stove felt like taking care of myself instead of just surviving.", source: "text", globe: .green, pointers: ["cooking", "selfcare", "energy"], createdAt: now.addingTimeInterval(-5 * 86400))
 
-        let r1 = SDEntry(content: "The meeting went sideways again. I keep preparing carefully and then staying silent when it matters.", source: "voice", globe: .red, pointers: ["work", "speaking up", "frustration"])
-        r1.createdAt = now.addingTimeInterval(-1.5 * 86400)
+        let g5 = SDEntry(content: "Sat in the park for twenty minutes doing nothing. Didn\u{2019}t check my phone once. Watched a dog try to catch a pigeon. The pigeon was not worried. I want more of that energy.", source: "text", globe: .green, pointers: ["presence", "rest", "stillness"], createdAt: now.addingTimeInterval(-7 * 86400))
 
-        let r2 = SDEntry(content: "Couldn\u{2019}t sleep until 3am. Brain wouldn\u{2019}t stop replaying that conversation. I know it doesn\u{2019}t matter but my body doesn\u{2019}t seem to agree.", source: "text", globe: .red, pointers: ["sleep", "overthinking", "anxiety"])
-        r2.createdAt = now.addingTimeInterval(-3 * 86400)
+        let g6 = SDEntry(content: "Pair-programmed with Mika today. We didn\u{2019}t solve the bug but the conversation wandered into architecture ideas that excited both of us. Collaboration at its best \u{2014} thinking together without ego.", source: "voice", globe: .green, pointers: ["work", "collaboration", "connection"], createdAt: now.addingTimeInterval(-4 * 86400))
 
-        let r3 = SDEntry(content: "Scrolled for two hours instead of working on the thing I actually care about. The usual pattern.", source: "text", globe: .red, pointers: ["distraction", "avoidance", "work"])
-        r3.createdAt = now.addingTimeInterval(-4 * 86400)
+        let g7 = SDEntry(content: "Woke up before the alarm. No dread. Just got up and made coffee. It\u{2019}s such a small thing but it hasn\u{2019}t happened in months. Maybe the running is helping.", source: "text", globe: .green, pointers: ["mornings", "sleep", "running", "energy"], createdAt: now.addingTimeInterval(-0.5 * 86400))
 
-        let r4 = SDEntry(content: "Snapped at a friend over something tiny. I think I\u{2019}m more drained than I realize.", source: "voice", globe: .red, pointers: ["relationships", "irritability", "energy"])
-        r4.createdAt = now.addingTimeInterval(-6 * 86400)
+        // --- RED (6) ---
 
-        let r5 = SDEntry(content: "Everything feels like it takes twice the effort right now. Not sad exactly, just heavy.", source: "text", globe: .red, pointers: ["energy", "heaviness"])
-        r5.createdAt = now.addingTimeInterval(-8 * 86400)
+        let r1 = SDEntry(content: "The meeting went sideways again. I prepared for two hours, had three solid points, and then froze when the VP pushed back. I keep preparing carefully and then staying silent when it matters most. It\u{2019}s not that I don\u{2019}t know what to say. I\u{2019}m afraid of how it\u{2019}ll land.", source: "voice", globe: .red, pointers: ["work", "speaking up", "frustration", "fear"], createdAt: now.addingTimeInterval(-1.5 * 86400))
 
-        let m1 = SDEntry(content: "Got feedback on the design. Some of it stung but honestly the critique was right. I can see the path to making it better now.", source: "text", globe: .mixed, pointers: ["work", "feedback", "growth"])
-        m1.createdAt = now.addingTimeInterval(-2.5 * 86400)
+        let r2 = SDEntry(content: "Couldn\u{2019}t sleep until 3am. Brain wouldn\u{2019}t stop replaying that conversation with Alex. I know it doesn\u{2019}t matter, I know they probably forgot it by dinner, but my body doesn\u{2019}t seem to agree. Chest tight, jaw clenched. The usual nighttime court case where I\u{2019}m both prosecutor and defendant.", source: "text", globe: .red, pointers: ["sleep", "overthinking", "anxiety", "relationships"], createdAt: now.addingTimeInterval(-3 * 86400))
 
-        let m2 = SDEntry(content: "Moved to a new neighborhood. Exciting but I already miss the old coffee shop and the people who knew my name.", source: "voice", globe: .mixed, pointers: ["change", "home", "belonging"])
-        m2.createdAt = now.addingTimeInterval(-9 * 86400)
+        let r3 = SDEntry(content: "Scrolled for two hours instead of working on the thing I actually care about. Opened the project file, stared at it, then picked up my phone \u{2018}just to check one thing.\u{2019} Two hours later I\u{2019}m watching someone build a cabin in Norway. The usual pattern. Avoidance dressed up as curiosity.", source: "text", globe: .red, pointers: ["distraction", "avoidance", "work", "focus"], createdAt: now.addingTimeInterval(-4 * 86400))
 
-        let u1 = SDEntry(content: "I keep thinking about that quote \u{2014} \u{2018}the days are long but the years are short.\u{2019} Not sure if that\u{2019}s comforting or terrifying.", source: "text", globe: .unsorted, pointers: ["time", "reflection"])
-        u1.createdAt = now.addingTimeInterval(-4.5 * 86400)
+        let r4 = SDEntry(content: "Snapped at Jamie over something tiny \u{2014} they asked if I wanted to grab dinner and I said \u{2018}can you just give me space?\u{2019} in a tone that surprised even me. I think I\u{2019}m more drained than I realize. The irritability is a signal, not a personality trait.", source: "voice", globe: .red, pointers: ["relationships", "irritability", "energy", "selfcare"], createdAt: now.addingTimeInterval(-6 * 86400))
 
-        let allEntries = [g1, g2, g3, g4, g5, r1, r2, r3, r4, r5, m1, m2, u1]
+        let r5 = SDEntry(content: "Everything feels like it takes twice the effort right now. Not sad exactly, just heavy. Like walking through water. Even making decisions about small things \u{2014} what to eat, what to watch \u{2014} feels exhausting. I wonder if this is what people mean by burnout.", source: "text", globe: .red, pointers: ["energy", "heaviness", "burnout"], createdAt: now.addingTimeInterval(-8 * 86400))
+
+        let r6 = SDEntry(content: "Compared myself to Priya\u{2019}s launch post for twenty minutes. She shipped something beautiful and my first thought was \u{2018}why can\u{2019}t I do that?\u{2019} instead of being happy for her. I hate that reflex. It\u{2019}s not who I want to be.", source: "text", globe: .red, pointers: ["comparison", "work", "frustration"], createdAt: now.addingTimeInterval(-2 * 86400))
+
+        // --- MIXED (3) ---
+
+        let m1 = SDEntry(content: "Got feedback on the design from the whole team. Some of it stung \u{2014} especially the comment about the navigation being \u{2018}confusing.\u{2019} But honestly, sitting with it for an hour, the critique was right. I can see the path to making it better now. Growth and bruise at the same time.", source: "text", globe: .mixed, pointers: ["work", "feedback", "growth", "vulnerability"], createdAt: now.addingTimeInterval(-2.5 * 86400))
+
+        let m2 = SDEntry(content: "Moved to the new neighborhood last weekend. The apartment is better \u{2014} more light, a real kitchen. But I already miss the old coffee shop and the barista who knew my order. Belonging takes time to build and seconds to leave behind.", source: "voice", globe: .mixed, pointers: ["change", "home", "belonging", "loneliness"], createdAt: now.addingTimeInterval(-9 * 86400))
+
+        let m3 = SDEntry(content: "Told Mom I\u{2019}m not coming home for the long weekend. She said \u{2018}okay\u{2019} in that voice that means it\u{2019}s not okay. I need the time alone but the guilt is real. Setting boundaries with people you love is the hardest kind.", source: "voice", globe: .mixed, pointers: ["family", "boundaries", "selfcare", "guilt"], createdAt: now.addingTimeInterval(-5.5 * 86400))
+
+        // --- UNSORTED (2) ---
+
+        let u1 = SDEntry(content: "I keep thinking about that quote \u{2014} \u{2018}the days are long but the years are short.\u{2019} Not sure if that\u{2019}s comforting or terrifying. Maybe both. Maybe that\u{2019}s the point.", source: "text", globe: .unsorted, pointers: ["time", "reflection"], createdAt: now.addingTimeInterval(-4.5 * 86400))
+
+        let u2 = SDEntry(content: "Dreamed about the house I grew up in. The backyard felt enormous, the way it did when I was seven. Woke up feeling something I can\u{2019}t name. Not nostalgia exactly. More like recognition.", source: "text", globe: .unsorted, pointers: ["dreams", "home", "family"], createdAt: now.addingTimeInterval(-6.5 * 86400))
+
+        let allEntries = [g1, g2, g3, g4, g5, g6, g7, r1, r2, r3, r4, r5, r6, m1, m2, m3, u1, u2]
         for entry in allEntries {
             modelContext.insert(entry)
         }
 
-        let i1 = SDInsight(
-            insightType: .asymmetry,
-            title: "The green globe is louder",
-            body: "Your recent fragments lean green \u{2014} energy, presence, small wins. The red globe has been quieter, though the entries there carry weight. Not a problem, just a pattern to notice.",
-            evidenceSummary: "5 green, 5 red, 2 mixed across 13 entries"
-        )
-        i1.createdAt = now.addingTimeInterval(-7 * 86400)
+        // --- INSIGHTS (3) ---
 
-        let i2 = SDInsight(
+        let i1 = SDInsight(
             insightType: .contradiction,
             title: "Work fuels you and drains you",
-            body: "The tag #work appears in both globes. Shipping gives you energy; meetings and avoidance drain it. The same part of life is doing both.",
-            evidenceSummary: "3 entries tagged #work across both globes"
+            body: "The tag #work appears in both globes \u{2014} shipping and collaboration light you up, but meetings, avoidance, and comparison pull you down. The same domain is your biggest source of energy and your biggest drain. Not a problem to solve, just a tension to hold.",
+            evidenceSummary: "6 entries tagged #work across green, red, and mixed globes",
+            createdAt: now.addingTimeInterval(-7 * 86400)
         )
-        i2.createdAt = now.addingTimeInterval(-14 * 86400)
 
-        modelContext.insert(i1)
-        modelContext.insert(i2)
+        let i2 = SDInsight(
+            insightType: .correlation,
+            title: "Presence is your reset button",
+            body: "Your green entries cluster around moments of presence \u{2014} running without music, sitting in the park, waking without dread. When you slow down enough to notice, something shifts. The pattern is consistent: stillness precedes energy.",
+            evidenceSummary: "4 green entries tagged #presence, #rest, or #mornings",
+            createdAt: now.addingTimeInterval(-10 * 86400)
+        )
+
+        let i3 = SDInsight(
+            insightType: .drift,
+            title: "Energy is a leading indicator",
+            body: "When #energy drops in your fragments, #irritability, #avoidance, and #overthinking follow within days. The red globe entries from this week all trace back to a pattern of depletion. You\u{2019}re noticing it \u{2014} that\u{2019}s the first step.",
+            evidenceSummary: "5 red entries share #energy, #irritability, or #avoidance tags",
+            createdAt: now.addingTimeInterval(-3 * 86400)
+        )
+
+        for insight in [i1, i2, i3] {
+            modelContext.insert(insight)
+        }
     }
 
     private func clearAllData() {
@@ -439,7 +471,7 @@ struct SettingsView: View {
 
     private var exportText: String {
         var lines = [
-            "# Two Globes Export",
+            "# Engel Export",
             "",
             "Exported: \(Date().formatted())",
             "Total entries: \(entries.count)",

@@ -6,22 +6,29 @@
 import Foundation
 
 struct BackendClient {
-    let baseURL: URL
+    static let defaultBaseURLString = "http://127.0.0.1:8000"
+
     let session: URLSession
 
-    /// When true, transcribeAudio returns mock data instead of hitting the real endpoint.
-    static var devMode = true
-
-    init(
-        baseURL: URL = URL(string: "http://127.0.0.1:8000")!,
-        session: URLSession = .shared
-    ) {
-        self.baseURL = baseURL
+    init(session: URLSession = .shared) {
         self.session = session
     }
 
+    /// Resolved each call so changing the URL in settings takes effect without a rebuild.
+    /// Key: apiBaseURL. Falls back to defaultBaseURLString on missing or malformed values.
+    var baseURL: URL {
+        let raw = UserDefaults.standard.string(forKey: "apiBaseURL") ?? Self.defaultBaseURLString
+        return URL(string: raw) ?? URL(string: Self.defaultBaseURLString)!
+    }
+
+    /// When true, transcribeAudio returns mock data instead of hitting the real endpoint.
+    /// Toggled via the "Use mock transcription" debug setting (key: backendDevMode).
+    private var useMockTranscription: Bool {
+        UserDefaults.standard.bool(forKey: "backendDevMode")
+    }
+
     func fetchHealth() async throws -> HealthResponse {
-        try await request(path: "/api/health")
+        try await request(path: "/api/health", timeout: 5)
     }
 
     func fetchEntries() async throws -> [Entry] {
@@ -40,8 +47,36 @@ struct BackendClient {
         try await request(path: "/api/insights/weekly", method: "POST")
     }
 
+    func embed(content: String) async throws -> [Float] {
+        let payload = EmbedRequest(content: content)
+        let response: EmbedResponse = try await request(path: "/api/embed", method: "POST", body: payload)
+        return response.embedding
+    }
+
+    func chat(question: String) async throws -> ChatResponse {
+        let payload = ChatRequest(question: question)
+        return try await request(path: "/api/chat", method: "POST", body: payload)
+    }
+
+    func autoTag(content: String, existingTags: [String]) async throws -> [String] {
+        let payload = AutoTagRequest(content: content, existingTags: existingTags)
+        let response: AutoTagResponse = try await request(path: "/api/auto-tag", method: "POST", body: payload)
+        return response.tags
+    }
+
+    func searchSemantic(query: String, k: Int = 3) async throws -> [SemanticSearchResult] {
+        try await request(
+            path: "/api/entries/search/semantic",
+            queryItems: [
+                URLQueryItem(name: "q", value: query),
+                URLQueryItem(name: "k", value: String(k)),
+            ],
+            timeout: 5
+        )
+    }
+
     func transcribeAudio(fileURL: URL) async throws -> TranscriptResponse {
-        if Self.devMode {
+        if useMockTranscription {
             try await Task.sleep(for: .seconds(1))
             return TranscriptResponse(
                 transcript: "This is a simulated voice memo for development testing.",
@@ -84,12 +119,24 @@ struct BackendClient {
     private func request<Response: Decodable>(
         path: String,
         method: String = "GET",
-        body: Encodable? = nil
+        body: Encodable? = nil,
+        queryItems: [URLQueryItem]? = nil,
+        timeout: TimeInterval? = nil
     ) async throws -> Response {
-        let url = baseURL.appending(path: path)
+        var url = baseURL.appending(path: path)
+        if let queryItems, !queryItems.isEmpty,
+           var components = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+            components.queryItems = queryItems
+            if let resolved = components.url {
+                url = resolved
+            }
+        }
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let timeout {
+            request.timeoutInterval = timeout
+        }
 
         if let body {
             request.httpBody = try JSONEncoder().encode(AnyEncodable(body))

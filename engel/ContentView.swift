@@ -12,9 +12,9 @@ import SwiftData
 
 private enum HomeTab: String, CaseIterable, Identifiable {
     case home
-    case capture
     case entries
-    case insights
+    case capture   // visually the centre "+" — distinct from regular tabs
+    case ask       // pushes AskLedger as a destination, not a content swap
 
     var id: String { rawValue }
 
@@ -23,16 +23,16 @@ private enum HomeTab: String, CaseIterable, Identifiable {
         case .home: return "Home"
         case .capture: return "Write"
         case .entries: return "Entries"
-        case .insights: return "Insights"
+        case .ask: return "Ask"
         }
     }
 
     var icon: String {
         switch self {
         case .home: return "circle.grid.2x2.fill"
-        case .capture: return "square.and.pencil"
+        case .capture: return "plus"
         case .entries: return "tray.full"
-        case .insights: return "sparkles"
+        case .ask: return "text.bubble"
         }
     }
 }
@@ -75,8 +75,8 @@ enum GlobeTone: String, Hashable {
 
     var editorial: String {
         switch self {
-        case .green: return "What gave you energy this week."
-        case .red: return "What felt heavy this week."
+        case .green: return "What held. What was worth the effort."
+        case .red: return "What fell short. What cost you."
         }
     }
 }
@@ -89,6 +89,8 @@ enum AppDestination: Hashable {
     case sortText(fragment: String)
     case pointerCloud
     case globeDetail(GlobeTone)
+    case constellation
+    case askLedger
 }
 
 // MARK: - ContentView
@@ -119,7 +121,7 @@ struct ContentView: View {
         sort: \SDEntry.createdAt,
         order: .reverse
     ) private var unsortedEntries: [SDEntry]
-    @Query(sort: \SDInsight.createdAt, order: .reverse) private var insights: [SDInsight]
+    @Query(sort: \SDInsight.createdAt, order: .reverse) private var existingInsights: [SDInsight]
 
     // State
     @State private var selectedTab: HomeTab = .home
@@ -161,22 +163,11 @@ struct ContentView: View {
         return result
     }
 
-    private var canGenerateInsight: Bool {
-        guard allEntries.count >= 3 else { return false }
-        guard let latest = insights.first else { return true }
-        return latest.createdAt.addingTimeInterval(7 * 86400) < Date()
-    }
-
-    private var nextInsightDate: Date? {
-        guard let latest = insights.first else { return nil }
-        let next = latest.createdAt.addingTimeInterval(7 * 86400)
-        return next > Date() ? next : nil
-    }
 
     var body: some View {
         NavigationStack(path: $navigationPath) {
             ZStack(alignment: .bottom) {
-                Color(.systemBackground)
+                ThemeTokens.colors.bg
                     .ignoresSafeArea()
 
                 VStack(spacing: 0) {
@@ -184,14 +175,14 @@ struct ContentView: View {
 
                     Group {
                         switch selectedTab {
-                        case .home:
+                        case .home, .ask:
+                            // Ask is pushed as a navigation destination, never selected
+                            // as a content tab — fall through to home as the resting state.
                             homePage
                         case .capture:
                             capturePage
                         case .entries:
                             entriesPage
-                        case .insights:
-                            insightsPage
                         }
                     }
                 }
@@ -227,9 +218,19 @@ struct ContentView: View {
                 case .pointerCloud:
                     PointerCloudView()
                 case .globeDetail(let tone):
-                    GlobeDetailView(tone: tone, navigationPath: $navigationPath)
+                    GlobeDetailView(tone: tone, navigationPath: $navigationPath) { entry in
+                        selectedEntry = entry
+                    }
+                case .constellation:
+                    ConstellationView()
+                case .askLedger:
+                    AskLedgerView()
                 }
             }
+        }
+        .task {
+            await viewModel.backfillTags(entries: allEntries, allEntries: allEntries, context: modelContext)
+            await viewModel.backfillEmbeddings(entries: allEntries)
         }
         .sheet(item: $selectedEntry) { entry in
             NavigationStack {
@@ -275,15 +276,27 @@ struct ContentView: View {
 
                 Menu {
                     Button {
-                        navigationPath.append(AppDestination.settings)
+                        navigationPath.append(AppDestination.askLedger)
                     } label: {
-                        Label("Settings", systemImage: "gearshape")
+                        Label("Ask your ledger", systemImage: "text.bubble")
+                    }
+
+                    Button {
+                        navigationPath.append(AppDestination.constellation)
+                    } label: {
+                        Label("Constellation", systemImage: "sparkle")
                     }
 
                     Button {
                         navigationPath.append(AppDestination.pointerCloud)
                     } label: {
                         Label("Manage Tags", systemImage: "tag")
+                    }
+
+                    Button {
+                        navigationPath.append(AppDestination.settings)
+                    } label: {
+                        Label("Settings", systemImage: "gearshape")
                     }
                 } label: {
                     Image(systemName: "gearshape")
@@ -305,125 +318,67 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Home page (Variant A: Calm Accessible)
+    // MARK: - Home page
 
     private var homePage: some View {
         VStack(spacing: 0) {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
-                    // Greeting
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(greetingTitle)
-                            .font(AppTypography.display(size: 22, weight: .light))
-                            .foregroundStyle(ThemeTokens.colors.ink)
-                        Text("What's true right now?")
-                            .font(AppTypography.display(size: 22, weight: .light))
-                            .foregroundStyle(ThemeTokens.colors.inkDim)
+                    homeGreeting
+                        .padding(.top, 8)
+
+                    // Two breathing fields, side by side
+                    HStack(spacing: 20) {
+                        EngelField(tone: .green, size: 160)
+                            .onTapGesture {
+                                navigationPath.append(AppDestination.globeDetail(.green))
+                            }
+                        EngelField(tone: .red, size: 160)
+                            .onTapGesture {
+                                navigationPath.append(AppDestination.globeDetail(.red))
+                            }
                     }
-                    .padding(.top, 24)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 36)
 
-                    // Two side-by-side globe cards
-                    HStack(spacing: 12) {
-                        GlobeCard(
-                            tone: .green,
-                            count: greenCount,
-                            title: "Green",
-                            hint: "energy \u{00B7} wins \u{00B7} aliveness"
-                        ) {
-                            navigationPath.append(AppDestination.globeDetail(.green))
-                        }
+                    // Counts in mono, green-ink + red-ink
+                    countsRow
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.top, 18)
 
-                        GlobeCard(
-                            tone: .red,
-                            count: redCount,
-                            title: "Red",
-                            hint: "friction \u{00B7} heaviness \u{00B7} stuck"
-                        ) {
-                            navigationPath.append(AppDestination.globeDetail(.red))
-                        }
+                    // Noticing card (this week's insight)
+                    if let insight = viewModel.currentInsight {
+                        noticingCard(insight)
+                            .padding(.top, 28)
                     }
-                    .padding(.top, 22)
 
-                    // Unsorted pill (only if there are any)
+                    // Sort queue row
                     if unsortedCount > 0 {
-                        Button {
-                            selectedTab = .entries
-                            globeFilter = .unsorted
-                        } label: {
-                            HStack {
-                                Text("\(unsortedCount) waiting to sort")
-                                    .font(AppTypography.mono(size: 12, weight: .semibold))
-                                    .foregroundStyle(ThemeTokens.colors.ink)
-                                Text("\u{00B7} skip is fine")
-                                    .font(AppTypography.monoXS)
-                                    .foregroundStyle(ThemeTokens.colors.inkDim)
-                                Spacer()
-                                Image(systemName: "arrow.right")
-                                    .font(.system(size: 13, weight: .medium))
-                                    .foregroundStyle(ThemeTokens.colors.inkDim)
-                            }
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 12)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .strokeBorder(ThemeTokens.colors.line, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .padding(.top, 12)
+                        sortQueueRow
+                            .padding(.top, viewModel.currentInsight == nil ? 28 : 14)
                     }
-
-                    // Mixed pill (only if there are any)
-                    if mixedCount > 0 {
-                        Button {
-                            selectedTab = .entries
-                            globeFilter = .mixed
-                        } label: {
-                            HStack {
-                                Text("\(mixedCount) mixed")
-                                    .font(AppTypography.mono(size: 12, weight: .semibold))
-                                    .foregroundStyle(ThemeTokens.colors.ink)
-                                Text("\u{00B7} both can be true")
-                                    .font(AppTypography.monoXS)
-                                    .foregroundStyle(ThemeTokens.colors.inkDim)
-                                Spacer()
-                                Image(systemName: "arrow.right")
-                                    .font(.system(size: 13, weight: .medium))
-                                    .foregroundStyle(ThemeTokens.colors.inkDim)
-                            }
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 12)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .strokeBorder(ThemeTokens.colors.line, lineWidth: 1)
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .padding(.top, 10)
-                    }
-
-                    // Connection chip
-                    HStack(spacing: 10) {
-                        Circle()
-                            .fill(viewModel.isOnline ? ThemeTokens.colors.green : ThemeTokens.colors.inkDim.opacity(0.6))
-                            .frame(width: 8, height: 8)
-                        Text(viewModel.isOnline
-                            ? "synced just now"
-                            : "offline \u{2014} saved locally, will sync")
-                            .font(AppTypography.mono(size: 12, weight: .regular))
-                            .foregroundStyle(ThemeTokens.colors.inkDim)
-                    }
-                    .padding(.top, 14)
-                    .padding(.leading, 2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 18)
             }
 
-            // Bottom action buttons
+            Spacer(minLength: 0)
+
             VStack(spacing: 10) {
+                Button { selectedTab = .capture } label: {
+                    Text("WRITE")
+                        .font(AppTypography.mono(size: 14, weight: .semibold))
+                        .tracking(1.68)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .foregroundStyle(ThemeTokens.colors.bg)
+                        .background(
+                            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                .fill(ThemeTokens.colors.ink)
+                        )
+                }
+                .buttonStyle(.plain)
+
                 recordButtonFull
-                writeButtonFull
 
                 if let recordingError {
                     Text(recordingError)
@@ -435,16 +390,141 @@ struct ContentView: View {
             .padding(.horizontal, 18)
             .padding(.bottom, 110)
         }
+        .task {
+            await viewModel.pollHealth()
+        }
+        .task {
+            await viewModel.generateInsight(
+                entries: allEntries,
+                insights: existingInsights,
+                context: modelContext
+            )
+        }
     }
 
-    private var greetingTitle: String {
+    // MARK: - Greeting
+
+    private var homeGreeting: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(greetingLine1)
+                .font(AppTypography.display(size: 26, weight: .light))
+                .foregroundStyle(ThemeTokens.colors.ink)
+            Text("What\u{2019}s true right now?")
+                .font(AppTypography.display(size: 26, weight: .light, italic: true))
+                .foregroundStyle(ThemeTokens.colors.inkDim)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var greetingLine1: String {
+        if let days = daysQuiet {
+            return "\(days) days quiet. That\u{2019}s fine."
+        }
+        return timeOfDayGreeting
+    }
+
+    private var timeOfDayGreeting: String {
         let hour = Calendar.current.component(.hour, from: Date())
         switch hour {
-        case 5..<12: return "Good morning."
-        case 12..<17: return "Good afternoon."
-        case 17..<22: return "Good evening."
-        default: return "Hello."
+        case 5..<12:  return "Morning."
+        case 12..<17: return "Afternoon."
+        case 17..<22: return "Evening."
+        default:      return "Late."
         }
+    }
+
+    /// Returns the days since the most recent entry if that gap is ≥ 3.
+    /// nil means an entry exists within the last 3 days, or there are no entries.
+    private var daysQuiet: Int? {
+        guard let last = allEntries.first?.createdAt else { return nil }
+        let days = Calendar.current.dateComponents([.day], from: last, to: Date()).day ?? 0
+        return days >= 3 ? days : nil
+    }
+
+    // MARK: - Counts row
+
+    private var countsRow: some View {
+        HStack(spacing: 10) {
+            Text("\(greenCount) green")
+                .font(AppTypography.mono(size: 13, weight: .medium))
+                .foregroundStyle(ThemeTokens.colors.greenInk)
+            Text("\u{00B7}")
+                .font(AppTypography.mono(size: 13, weight: .regular))
+                .foregroundStyle(ThemeTokens.colors.inkFaint)
+            Text("\(redCount) red")
+                .font(AppTypography.mono(size: 13, weight: .medium))
+                .foregroundStyle(ThemeTokens.colors.redInk)
+        }
+    }
+
+    // MARK: - Noticing card
+
+    private func noticingCard(_ insight: SDInsight) -> some View {
+        Button {
+            navigationPath.append(AppDestination.constellation)
+        } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("NOTICING")
+                    .font(AppTypography.mono(size: 10, weight: .medium))
+                    .tracking(1.2)
+                    .foregroundStyle(ThemeTokens.colors.inkFaint)
+
+                Text(insight.title)
+                    .font(AppTypography.display(size: 18, weight: .regular))
+                    .foregroundStyle(ThemeTokens.colors.ink)
+                    .lineSpacing(4)
+                    .multilineTextAlignment(.leading)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(18)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(ThemeTokens.colors.bgElevated)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .stroke(ThemeTokens.colors.line, lineWidth: 1)
+                    )
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - Sort queue row
+
+    private var sortQueueRow: some View {
+        Button {
+            selectedTab = .entries
+            globeFilter = .unsorted
+        } label: {
+            HStack(spacing: 12) {
+                SoftPulsingDot()
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("\(unsortedCount) waiting to sort")
+                        .font(AppTypography.mono(size: 13, weight: .medium))
+                        .foregroundStyle(ThemeTokens.colors.ink)
+                    Text("whenever you\u{2019}re ready \u{2014} no rush")
+                        .font(AppTypography.mono(size: 11, weight: .regular))
+                        .foregroundStyle(ThemeTokens.colors.inkFaint)
+                }
+
+                Spacer()
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(ThemeTokens.colors.inkFaint)
+            }
+            .padding(16)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(ThemeTokens.colors.bgElevated)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .stroke(ThemeTokens.colors.line, lineWidth: 1)
+                    )
+            )
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Full-width action buttons
@@ -457,9 +537,9 @@ struct ContentView: View {
                 recordButtonLabel
             }
             .frame(maxWidth: .infinity, minHeight: 56)
-            .foregroundStyle(ThemeTokens.colors.bgElevated)
+            .foregroundStyle(ThemeTokens.colors.bg)
             .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
                     .fill(isRecordingProcessing
                           ? ThemeTokens.colors.inkDim
                           : ThemeTokens.colors.ink)
@@ -480,38 +560,17 @@ struct ContentView: View {
                 .font(.system(size: 17, weight: .medium))
             Text(formatTime(seconds))
                 .font(AppTypography.mono(size: 14, weight: .semibold))
-                .tracking(0.8)
+                .tracking(1.68)
         } else if isRecordingProcessing {
-            ProgressView().tint(ThemeTokens.colors.bgElevated)
+            ProgressView().tint(ThemeTokens.colors.bg)
             Text("PROCESSING")
                 .font(AppTypography.mono(size: 14, weight: .semibold))
-                .tracking(0.8)
+                .tracking(1.68)
         } else {
-            Image(systemName: "mic.fill")
-                .font(.system(size: 17, weight: .medium))
             Text("RECORD A FRAGMENT")
                 .font(AppTypography.mono(size: 14, weight: .semibold))
-                .tracking(0.8)
+                .tracking(1.68)
         }
-    }
-
-    private var writeButtonFull: some View {
-        Button { selectedTab = .capture } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "square.and.pencil")
-                    .font(.system(size: 17, weight: .medium))
-                Text("WRITE IT DOWN")
-                    .font(AppTypography.mono(size: 14, weight: .semibold))
-                    .tracking(0.8)
-            }
-            .frame(maxWidth: .infinity, minHeight: 56)
-            .foregroundStyle(ThemeTokens.colors.ink)
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(ThemeTokens.colors.line, lineWidth: 1)
-            )
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: - Capture (Write) page
@@ -522,14 +581,9 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 0) {
 
                     // Editorial prompt
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("What\u{2019}s true")
-                            .font(AppTypography.display(size: 24, weight: .light))
-                            .foregroundStyle(ThemeTokens.colors.ink)
-                        Text("right now?")
-                            .font(Font.custom("Fraunces", size: 24).weight(.light).italic())
-                            .foregroundStyle(ThemeTokens.colors.inkDim)
-                    }
+                    Text("What\u{2019}s true right now?")
+                        .font(AppTypography.display(size: 24, weight: .light))
+                        .foregroundStyle(ThemeTokens.colors.ink)
                     .padding(.top, 22)
                     .padding(.horizontal, 22)
 
@@ -634,17 +688,17 @@ struct ContentView: View {
                     // Reassurance
                     VStack(alignment: .leading, spacing: 2) {
                         Text("No prescriptions. No scoring.")
-                            .font(Font.custom("Fraunces", size: 14).italic())
+                            .font(AppTypography.display(size: 14, italic: true))
                             .foregroundStyle(ThemeTokens.colors.inkDim)
                         Text("Skip is always fine.")
-                            .font(Font.custom("Fraunces", size: 14).italic())
+                            .font(AppTypography.display(size: 14, italic: true))
                             .foregroundStyle(ThemeTokens.colors.inkDim)
                     }
                     .padding(.horizontal, 22)
                     .padding(.top, 16)
 
                     // Spacer for bottom actions
-                    Spacer(minLength: 180)
+                    Spacer(minLength: 240)
                 }
             }
 
@@ -689,7 +743,8 @@ struct ContentView: View {
                         let entry = SDEntry(
                             content: content,
                             source: "text",
-                            globe: .unsorted
+                            globe: .unsorted,
+                            needsTagging: true
                         )
                         modelContext.insert(entry)
                         viewModel.draftEntry = ""
@@ -705,9 +760,12 @@ struct ContentView: View {
                 }
                 .padding(.top, 6)
                 .padding(.horizontal, 18)
-                .padding(.bottom, 120)
+                .padding(.bottom, 90)
                 .background(Color(.systemBackground))
             }
+        }
+        .task {
+            await viewModel.pollHealth()
         }
     }
 
@@ -788,84 +846,6 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Insights page
-
-    private var insightsPage: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Weekly noticing")
-                                .font(AppTypography.display(size: 24, weight: .light))
-                                .foregroundStyle(ThemeTokens.colors.ink.opacity(0.94))
-
-                            if let nextDate = nextInsightDate {
-                                Text("Next available \(nextDate.formatted(date: .abbreviated, time: .omitted))")
-                                    .font(AppTypography.monoXS)
-                                    .foregroundStyle(ThemeTokens.colors.inkDim)
-                            } else if allEntries.count < 3 {
-                                Text("Need at least 3 entries to begin")
-                                    .font(AppTypography.monoXS)
-                                    .foregroundStyle(ThemeTokens.colors.inkDim)
-                            } else {
-                                Text("Patterns, not prescriptions.")
-                                    .font(AppTypography.monoXS)
-                                    .foregroundStyle(ThemeTokens.colors.inkDim)
-                            }
-                        }
-
-                        Spacer()
-
-                        Button {
-                            Task {
-                                await viewModel.generateInsight(
-                                    entries: allEntries,
-                                    insights: insights,
-                                    context: modelContext
-                                )
-                            }
-                        } label: {
-                            if viewModel.isGeneratingInsight {
-                                ProgressView()
-                                    .tint(ThemeTokens.colors.ink.opacity(0.82))
-                            } else {
-                                Text("Generate")
-                                    .font(AppTypography.mono(size: 11, weight: .semibold))
-                                    .tracking(0.8)
-                            }
-                        }
-                        .foregroundStyle(canGenerateInsight ? ThemeTokens.colors.ink.opacity(0.82) : ThemeTokens.colors.inkDim.opacity(0.4))
-                        .disabled(!canGenerateInsight || viewModel.isGeneratingInsight)
-                    }
-
-                    if let error = viewModel.errorMessage {
-                        Text(error)
-                            .font(AppTypography.monoXS)
-                            .foregroundStyle(ThemeTokens.colors.red)
-                    }
-
-                    if insights.isEmpty {
-                        emptyCard(
-                            title: "No insights yet",
-                            body: allEntries.count < 3
-                                ? "Capture at least 3 fragments, then generate your first insight."
-                                : "Tap Generate to spot your first pattern."
-                        )
-                    } else {
-                        ForEach(insights) { insight in
-                            InsightCard(insight: insight)
-                        }
-                    }
-                }
-                .padding(18)
-                .background(cardContainer)
-            }
-            .padding(.horizontal, 18)
-            .padding(.top, 24)
-            .padding(.bottom, 120)
-        }
-    }
 
     // MARK: - Recording logic
 
@@ -939,48 +919,86 @@ struct ContentView: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: - Glass nav bar
+    // MARK: - Glass nav bar  (4 tabs: home / entries / capture-centre / ask)
 
     private var glassNavBar: some View {
-        HStack(spacing: 8) {
-            ForEach(HomeTab.allCases) { tab in
-                Button {
-                    if selectedTab == tab && tab == .entries {
-                        globeFilter = nil
-                        searchText = ""
-                    }
-                    selectedTab = tab
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: tab.icon)
-                            .font(.system(size: 16, weight: .semibold))
-
-                        if selectedTab == tab {
-                            Text(tab.title)
-                                .font(.system(size: 13, weight: .semibold))
-                        }
-                    }
-                    .foregroundStyle(selectedTab == tab ? navSelectedText : ThemeTokens.colors.ink.opacity(0.72))
-                    .padding(.horizontal, selectedTab == tab ? 16 : 14)
-                    .padding(.vertical, 13)
-                    .background(
-                        Capsule()
-                            .fill(selectedTab == tab ? navSelectedFill : .clear)
-                    )
-                }
-                .buttonStyle(.plain)
-            }
+        HStack(spacing: 6) {
+            regularNavButton(.home)
+            regularNavButton(.entries)
+            captureNavButton
+            regularNavButton(.ask)
         }
-        .padding(8)
+        .padding(6)
         .background(
             Capsule()
                 .fill(.ultraThinMaterial.opacity(0.88))
                 .overlay(
                     Capsule()
-                        .stroke(ThemeTokens.colors.ink.opacity(0.12), lineWidth: 0.8)
+                        .stroke(ThemeTokens.colors.line, lineWidth: 0.8)
                 )
         )
         .shadow(color: ThemeTokens.colors.ink.opacity(0.08), radius: 18, y: 10)
+    }
+
+    private func regularNavButton(_ tab: HomeTab) -> some View {
+        let isSelected = selectedTab == tab
+        return Button {
+            switch tab {
+            case .ask:
+                // Ask is a navigation destination, never a content tab.
+                navigationPath.append(AppDestination.askLedger)
+            case .entries:
+                if selectedTab == .entries {
+                    globeFilter = nil
+                    searchText = ""
+                }
+                selectedTab = .entries
+            default:
+                selectedTab = tab
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: tab.icon)
+                    .font(.system(size: 16, weight: .semibold))
+
+                if isSelected {
+                    Text(tab.title)
+                        .font(.system(size: 13, weight: .semibold))
+                }
+            }
+            .foregroundStyle(isSelected ? navSelectedText : ThemeTokens.colors.ink.opacity(0.72))
+            .padding(.horizontal, isSelected ? 14 : 12)
+            .padding(.vertical, 12)
+            .background(
+                Capsule()
+                    .fill(isSelected ? navSelectedFill : .clear)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var captureNavButton: some View {
+        Button {
+            selectedTab = .capture
+        } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(ThemeTokens.colors.bg)
+                .frame(width: 52, height: 52)
+                .background(
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [ThemeTokens.colors.greenGlow, ThemeTokens.colors.green],
+                                center: UnitPoint(x: 0.35, y: 0.35),
+                                startRadius: 2,
+                                endRadius: 38
+                            )
+                        )
+                )
+                .shadow(color: ThemeTokens.colors.greenGlow.opacity(0.45), radius: 14, y: 4)
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Helpers
@@ -1002,10 +1020,9 @@ struct ContentView: View {
 
     private var headerSubtitle: String {
         switch selectedTab {
-        case .home: return "Two globes, one weekly noticing."
-        case .capture: return "Capture first. Sort and meaning later."
+        case .home, .ask: return ""
+        case .capture: return "Write what's true. Sort it after."
         case .entries: return "Your fragments, kept visible."
-        case .insights: return "Patterns, not prescriptions."
         }
     }
 
@@ -1021,24 +1038,14 @@ struct ContentView: View {
         ThemeTokens.colors.ink
     }
 
-    private var cardContainer: some View {
-        RoundedRectangle(cornerRadius: 28, style: .continuous)
-            .fill(.ultraThinMaterial.opacity(0.32))
-            .overlay(
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .stroke(ThemeTokens.colors.ink.opacity(0.1), lineWidth: 0.8)
-            )
-            .shadow(color: ThemeTokens.colors.ink.opacity(0.08), radius: 20, y: 8)
-    }
 }
 
 // MARK: - Globe Card
 
-private struct GlobeCard: View {
+struct GlobeCard: View {
     let tone: GlobeType
     let count: Int
     let title: String
-    let hint: String
     let onTap: () -> Void
 
     var body: some View {
@@ -1064,9 +1071,6 @@ private struct GlobeCard: View {
                                          ? ThemeTokens.colors.greenDeep
                                          : ThemeTokens.colors.redDeep)
 
-                    Text(hint)
-                        .font(AppTypography.mono(size: 10, weight: .regular))
-                        .foregroundStyle(ThemeTokens.colors.inkDim)
                 }
             }
             .padding(.vertical, 18)
@@ -1084,9 +1088,34 @@ private struct GlobeCard: View {
     }
 }
 
+// MARK: - Soft pulsing dot (amber halo) — for the sort queue row
+
+struct SoftPulsingDot: View {
+    @State private var pulse: CGFloat = 0
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(ThemeTokens.colors.amber.opacity(0.5 * (1 - pulse)))
+                .frame(width: 8, height: 8)
+                .scaleEffect(1 + 2.5 * pulse)
+
+            Circle()
+                .fill(ThemeTokens.colors.amber)
+                .frame(width: 8, height: 8)
+        }
+        .frame(width: 28, height: 28)
+        .onAppear {
+            withAnimation(.easeOut(duration: 2.2).repeatForever(autoreverses: false)) {
+                pulse = 1
+            }
+        }
+    }
+}
+
 // MARK: - Static Globe View
 
-private struct StaticGlobeView: View {
+struct StaticGlobeView: View {
     let tone: GlobeType
     let count: Int
 
@@ -1096,39 +1125,108 @@ private struct StaticGlobeView: View {
     private var edge: Color {
         tone == .green ? ThemeTokens.colors.greenDeep : ThemeTokens.colors.redDeep
     }
+    private var highlight: Color {
+        tone == .green ? Color(hex: 0xBBF7D0) : Color(hex: 0xFECACA)
+    }
+
+    @State private var pulseScale: CGFloat = 1.0
 
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(base.opacity(0.18))
-                .blur(radius: 14)
-                .scaleEffect(1.2)
+        GlobeSphere(base: base, edge: edge, highlight: highlight, pulseScale: pulseScale)
+            .onChange(of: count) {
+                withAnimation(.easeOut(duration: 0.6)) { pulseScale = 1.04 }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                    withAnimation(.easeOut(duration: 0.3)) { pulseScale = 1.0 }
+                }
+            }
+    }
+}
 
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            base.opacity(0.98),
-                            base.opacity(0.62),
-                            edge.opacity(0.92),
-                            Color.black.opacity(0.95)
-                        ],
-                        center: UnitPoint(x: 0.32, y: 0.28),
-                        startRadius: 2,
-                        endRadius: 70
+// MARK: - Globe Sphere (shared rendering)
+
+private struct GlobeSphere: View {
+    let base: Color
+    let edge: Color
+    let highlight: Color
+    var pulseScale: CGFloat = 1.0
+
+    @State private var rotationDegrees: Double = 0
+
+    // 5 particles: (angle in radians, radius fraction, diameter, opacity)
+    // Biased toward upper-left (negative angles)
+    private let particles: [(angle: Double, radius: Double, size: CGFloat, opacity: Double)] = [
+        (-1.2, 0.18, 2.5, 0.85),
+        (-0.6, 0.28, 2.0, 0.70),
+        (-1.8, 0.35, 1.5, 0.55),
+        ( 0.4, 0.42, 1.5, 0.40),
+        ( 1.6, 0.38, 1.0, 0.30),
+    ]
+
+    var body: some View {
+        GeometryReader { geo in
+            let size = min(geo.size.width, geo.size.height)
+            let radius = size * 0.5
+
+            ZStack {
+                // Outer halo
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [base.opacity(0.05), base.opacity(0.0)],
+                            center: .center,
+                            startRadius: radius * 0.96,
+                            endRadius: radius * 1.24
+                        )
                     )
-                )
-                .overlay(Circle().stroke(base.opacity(0.22), lineWidth: 1))
-                .overlay {
-                    ForEach(0..<min(max(count, 4), 16), id: \.self) { i in
-                        let angle = Double(i) * 2.39996323
-                        let r = 14 + Double((i * 9) % 38)
+                    .scaleEffect(1.3)
+
+                // Main sphere gradient — 4 stops
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            stops: [
+                                .init(color: highlight.opacity(0.95), location: 0.0),
+                                .init(color: base, location: 0.25),
+                                .init(color: edge, location: 0.65),
+                                .init(color: Color.black, location: 1.0),
+                            ],
+                            center: UnitPoint(x: 0.35, y: 0.30),
+                            startRadius: 1,
+                            endRadius: radius * 0.78
+                        )
+                    )
+                    .overlay(Circle().stroke(base.opacity(0.18), lineWidth: 0.5))
+
+                // Specular highlight
+                Ellipse()
+                    .fill(Color.white.opacity(0.15))
+                    .frame(width: size * 0.35, height: size * 0.25)
+                    .blur(radius: size * 0.06)
+                    .offset(x: -size * 0.14, y: -size * 0.18)
+
+                // Rotating particle layer
+                ZStack {
+                    ForEach(0..<particles.count, id: \.self) { i in
+                        let p = particles[i]
                         Circle()
-                            .fill(Color.white.opacity(0.75))
-                            .frame(width: 3, height: 3)
-                            .offset(x: cos(angle) * r, y: sin(angle) * r)
+                            .fill(Color.white.opacity(p.opacity))
+                            .frame(width: p.size, height: p.size)
+                            .offset(
+                                x: cos(p.angle) * radius * p.radius,
+                                y: sin(p.angle) * radius * p.radius
+                            )
                     }
                 }
+                .rotationEffect(.degrees(rotationDegrees))
+            }
+            .scaleEffect(pulseScale)
+            .frame(width: size, height: size)
+            .position(x: geo.size.width / 2, y: geo.size.height / 2)
+        }
+        .onAppear {
+            withAnimation(.linear(duration: 70).repeatForever(autoreverses: false)) {
+                rotationDegrees = 360
+            }
         }
     }
 }
@@ -1237,52 +1335,6 @@ private struct EntryCard: View {
     }
 }
 
-// MARK: - Insight card
-
-private struct InsightCard: View {
-    let insight: SDInsight
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(insight.type.title.uppercased())
-                .font(AppTypography.caption)
-                .tracking(1.2)
-                .foregroundStyle(insightTint.opacity(0.7))
-
-            Text(insight.title)
-                .font(AppTypography.display(size: 22, weight: .light))
-                .foregroundStyle(.primary.opacity(0.94))
-
-            Text(insight.body)
-                .font(AppTypography.monoSM)
-                .foregroundStyle(.secondary)
-
-            Text(insight.evidenceSummary)
-                .font(AppTypography.monoXS)
-                .foregroundStyle(.tertiary)
-
-            Text(insight.createdAt.formatted(date: .abbreviated, time: .omitted))
-                .font(AppTypography.caption)
-                .foregroundStyle(.quaternary)
-        }
-        .padding(16)
-        .background(Color(.secondarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-    }
-
-    private var insightTint: Color {
-        switch insight.type {
-        case .asymmetry: return ThemeTokens.colors.green
-        case .correlation: return .blue
-        case .contradiction: return ThemeTokens.colors.red
-        case .drift: return .orange
-        case .silence: return ThemeTokens.colors.inkDim
-        case .realityCheck: return .purple
-        case .question: return ThemeTokens.colors.ink
-        }
-    }
-}
-
 // MARK: - Pointer Cloud View
 
 struct PointerCloudView: View {
@@ -1353,6 +1405,14 @@ struct PointerCloudView: View {
         .task(id: cacheToken) {
             rebuildCache()
         }
+        .alert("Remove tag?", isPresented: $showDeleteAlert, presenting: tagToDelete) { tag in
+            Button("Remove from all entries", role: .destructive) {
+                removeTag(tag)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { tag in
+            Text("This will remove #\(tag) from \(cachedCountMap[tag, default: 0]) entries.")
+        }
     }
 
     @State private var tagToDelete: String?
@@ -1377,18 +1437,6 @@ struct PointerCloudView: View {
             )
         }
         .buttonStyle(.plain)
-        .alert("Remove tag?", isPresented: $showDeleteAlert) {
-            Button("Remove from all entries", role: .destructive) {
-                if let tag = tagToDelete {
-                    removeTag(tag)
-                }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            if let tag = tagToDelete {
-                Text("This will remove #\(tag) from \(cachedCountMap[tag, default: 0]) entries.")
-            }
-        }
     }
 
     private func removeTag(_ tag: String) {

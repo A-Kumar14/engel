@@ -15,8 +15,6 @@ struct engelApp: App {
     @AppStorage("prefersDarkMode") private var prefersDarkMode = true
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
 
-    @StateObject private var session = SessionStore()
-
     init() {
         Self.registerBundledFonts()
     }
@@ -24,9 +22,7 @@ struct engelApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if !session.isAuthenticated {
-                    LoginView()
-                } else if !hasCompletedOnboarding {
+                if !hasCompletedOnboarding {
                     OnboardingView {
                         withAnimation {
                             hasCompletedOnboarding = true
@@ -37,7 +33,6 @@ struct engelApp: App {
                         .tint(ThemeTokens.colors.ink)
                 }
             }
-            .environmentObject(session)
             .preferredColorScheme(preferredColorScheme)
         }
         .modelContainer(for: [SDEntry.self, SDInsight.self])
@@ -49,7 +44,15 @@ struct engelApp: App {
     }
 
     private static func registerBundledFonts() {
-        let fontFiles = ["Fraunces.ttf", "Fraunces-Italic.ttf", "JetBrainsMono.ttf"]
+        let fontFiles = [
+            "Fraunces_72pt-Light.ttf",
+            "Fraunces_72pt-Regular.ttf",
+            "Fraunces_72pt-Italic.ttf",
+            "Fraunces_72pt-LightItalic.ttf",
+            "JetBrainsMono-Light.ttf",
+            "JetBrainsMono-Regular.ttf",
+            "JetBrainsMono-Medium.ttf",
+        ]
         for file in fontFiles {
             guard let url = Bundle.main.url(forResource: file, withExtension: nil) else { continue }
             CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)

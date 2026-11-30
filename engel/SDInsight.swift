@@ -18,13 +18,14 @@ final class SDInsight {
         insightType: InsightType,
         title: String,
         body: String,
-        evidenceSummary: String
+        evidenceSummary: String,
+        createdAt: Date = Date()
     ) {
         self.insightType = insightType.rawValue
         self.title = title
         self.body = body
         self.evidenceSummary = evidenceSummary
-        self.createdAt = Date()
+        self.createdAt = createdAt
     }
 
     var type: InsightType {

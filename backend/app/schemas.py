@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, EmailStr, Field
 
 from app.models import GlobeType, InsightType
 
@@ -109,3 +109,56 @@ class AutoLinkResponse(BaseModel):
 class SemanticSearchResult(BaseModel):
     entry: EntryRead
     score: float
+
+
+class AutoTagRequest(BaseModel):
+    content: str = Field(min_length=1)
+    existing_tags: list[str] = Field(default_factory=list)
+
+
+class AutoTagResponse(BaseModel):
+    tags: list[str]
+
+
+class EmbedRequest(BaseModel):
+    content: str = Field(min_length=1)
+
+
+class EmbedResponse(BaseModel):
+    embedding: list[float]
+
+
+class ChatRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+
+
+class ChatResponse(BaseModel):
+    answer: str
+    cited_entry_ids: list[int] = Field(default_factory=list)
+
+
+class TwoFAStartRequest(BaseModel):
+    phone: str = Field(min_length=8, max_length=32)
+
+
+class TwoFAStartResponse(BaseModel):
+    status: str = Field(default="ok")
+    debug_code: str | None = None
+
+
+class TwoFAVerifyRequest(BaseModel):
+    phone: str = Field(min_length=8, max_length=32)
+    code: str = Field(min_length=6, max_length=6)
+
+
+class TwoFAVerifyResponse(BaseModel):
+    ok: bool
+
+
+class WaitlistSubscribeRequest(BaseModel):
+    email: EmailStr
+
+
+class WaitlistSubscribeResponse(BaseModel):
+    status: str
+    message: str

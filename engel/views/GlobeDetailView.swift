@@ -9,12 +9,18 @@ import SwiftData
 struct GlobeDetailView: View {
     let tone: GlobeTone
     @Binding var navigationPath: NavigationPath
+    let onSelect: (SDEntry) -> Void
 
     @Query private var entries: [SDEntry]
 
-    init(tone: GlobeTone, navigationPath: Binding<NavigationPath>) {
+    init(
+        tone: GlobeTone,
+        navigationPath: Binding<NavigationPath>,
+        onSelect: @escaping (SDEntry) -> Void
+    ) {
         self.tone = tone
         self._navigationPath = navigationPath
+        self.onSelect = onSelect
         let key = tone.storageKey
         _entries = Query(
             filter: #Predicate<SDEntry> { entry in entry.globe == key },
@@ -41,7 +47,7 @@ struct GlobeDetailView: View {
     // MARK: - Body
 
     var body: some View {
-        ZStack(alignment: .bottom) {
+        ZStack {
             Color(.systemBackground).ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
@@ -57,12 +63,8 @@ struct GlobeDetailView: View {
                     }
                     footerNote
                 }
-                .padding(.bottom, 130)
+                .padding(.bottom, 48)
             }
-
-            glassNavBar
-                .padding(.horizontal, 18)
-                .padding(.bottom, 16)
         }
         .navigationBarHidden(true)
     }
@@ -100,21 +102,6 @@ struct GlobeDetailView: View {
             }
 
             Spacer()
-
-            // Filter button
-            Button {
-                // Filter action — no-op for now
-            } label: {
-                Image(systemName: "line.horizontal.decrease")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(ThemeTokens.colors.ink)
-                    .frame(width: 44, height: 44)
-                    .overlay(
-                        Circle()
-                            .stroke(.primary.opacity(0.12), lineWidth: 1)
-                    )
-            }
-            .buttonStyle(.plain)
         }
         .padding(.top, 66)
         .padding(.horizontal, 18)
@@ -153,7 +140,7 @@ struct GlobeDetailView: View {
                 .frame(height: 1)
 
             Text(tone.editorial)
-                .font(Font.custom("Fraunces", size: 20).weight(.light).italic())
+                .font(AppTypography.display(size: 20, weight: .light, italic: true))
                 .foregroundStyle(ThemeTokens.colors.inkDim)
                 .lineSpacing(20 * 0.4)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -219,10 +206,12 @@ struct GlobeDetailView: View {
 
             LazyVStack(spacing: 10) {
                 ForEach(entries) { entry in
-                    fragmentCard(entry: entry)
-                        .onTapGesture {
-                            // Entry detail navigation — no-op for now
-                        }
+                    Button {
+                        onSelect(entry)
+                    } label: {
+                        fragmentCard(entry: entry)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, 18)
@@ -289,7 +278,7 @@ struct GlobeDetailView: View {
                 .foregroundStyle(ThemeTokens.colors.inkDim)
 
             Text("Nothing on your mind in this space \u{2014} and that\u{2019}s fine.")
-                .font(Font.custom("Fraunces", size: 16).italic())
+                .font(AppTypography.display(size: 16, italic: true))
                 .foregroundStyle(ThemeTokens.colors.inkDim)
                 .multilineTextAlignment(.center)
 
@@ -319,13 +308,11 @@ struct GlobeDetailView: View {
     private var footerNote: some View {
         VStack(spacing: 6) {
             Text("Every fragment stays yours.")
-                .font(Font.custom("Fraunces", size: 13).italic())
+                .font(AppTypography.display(size: 13, italic: true))
                 .foregroundStyle(ThemeTokens.colors.inkDim)
                 .lineSpacing(13 * 0.5)
 
-            Button {
-                // Export — no-op for now
-            } label: {
+            ShareLink(item: exportText, preview: SharePreview("\(tone.label) Globe Export")) {
                 Text("EXPORT \u{00B7} ONE TAP")
                     .font(AppTypography.mono(size: 10, weight: .regular))
                     .tracking(0.8)
@@ -340,44 +327,25 @@ struct GlobeDetailView: View {
         .padding(.horizontal, 18)
     }
 
-    // MARK: - Glass Nav Bar
+    private var exportText: String {
+        var lines = [
+            "# Engel Export \u{2014} \(tone.label) Globe",
+            "",
+            "Exported: \(Date().formatted())",
+            "Total entries: \(entries.count)",
+            ""
+        ]
 
-    private var glassNavBar: some View {
-        HStack(spacing: 8) {
-            navBarItem(icon: "circle.grid.2x2.fill", label: "Home", isSelected: true)
-            navBarItem(icon: "square.and.pencil", label: "Write", isSelected: false)
-            navBarItem(icon: "tray.full", label: "Entries", isSelected: false)
-            navBarItem(icon: "sparkles", label: "Insights", isSelected: false)
-        }
-        .padding(8)
-        .background(
-            Capsule()
-                .fill(.ultraThinMaterial.opacity(0.88))
-                .overlay(
-                    Capsule()
-                        .stroke(ThemeTokens.colors.ink.opacity(0.12), lineWidth: 0.8)
-                )
-        )
-        .shadow(color: ThemeTokens.colors.ink.opacity(0.08), radius: 18, y: 10)
-    }
-
-    private func navBarItem(icon: String, label: String, isSelected: Bool) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.system(size: 16, weight: .semibold))
-
-            if isSelected {
-                Text(label)
-                    .font(.system(size: 13, weight: .semibold))
+        for entry in entries {
+            lines.append("- **\(entry.createdAt.formatted(date: .abbreviated, time: .shortened))**")
+            lines.append("  \(entry.content)")
+            if !entry.pointers.isEmpty {
+                lines.append("  Tags: \(entry.pointers.map { "#\($0)" }.joined(separator: " "))")
             }
+            lines.append("")
         }
-        .foregroundStyle(isSelected ? ThemeTokens.colors.ink : ThemeTokens.colors.ink.opacity(0.72))
-        .padding(.horizontal, isSelected ? 16 : 14)
-        .padding(.vertical, 13)
-        .background(
-            Capsule()
-                .fill(isSelected ? ThemeTokens.colors.ink.opacity(0.10) : .clear)
-        )
+
+        return lines.joined(separator: "\n")
     }
 
     // MARK: - Date Helper
@@ -411,51 +379,91 @@ struct GlobeView: View {
     let entryCount: Int
     let pulse: Bool
 
-    @State private var isPulsing = false
+    @State private var pulseScale: CGFloat = 1.0
+    @State private var rotationDegrees: Double = 0
 
     private var base: Color { tone.base }
     private var edge: Color { tone.edge }
+    private var highlight: Color {
+        tone == .green ? Color(hex: 0xBBF7D0) : Color(hex: 0xFECACA)
+    }
+
+    // 5 particles: (angle in radians, radius fraction, diameter, opacity)
+    private let particles: [(angle: Double, radius: Double, size: CGFloat, opacity: Double)] = [
+        (-1.2, 0.18, 2.5, 0.85),
+        (-0.6, 0.28, 2.0, 0.70),
+        (-1.8, 0.35, 1.5, 0.55),
+        ( 0.4, 0.42, 1.5, 0.40),
+        ( 1.6, 0.38, 1.0, 0.30),
+    ]
 
     var body: some View {
-        ZStack {
-            // Glow
-            Circle()
-                .fill(base.opacity(0.18))
-                .blur(radius: 14)
-                .scaleEffect(isPulsing ? 1.25 : 1.2)
+        let radius = size * 0.5
 
-            // Sphere
+        ZStack {
+            // Outer halo
             Circle()
                 .fill(
                     RadialGradient(
-                        colors: [
-                            base.opacity(0.98),
-                            base.opacity(0.62),
-                            edge.opacity(0.92),
-                            Color.black.opacity(0.95)
-                        ],
-                        center: UnitPoint(x: 0.32, y: 0.28),
-                        startRadius: 2,
-                        endRadius: size * 0.39
+                        colors: [base.opacity(0.05), base.opacity(0.0)],
+                        center: .center,
+                        startRadius: radius * 0.96,
+                        endRadius: radius * 1.24
                     )
                 )
-                .overlay(Circle().stroke(base.opacity(0.22), lineWidth: 1))
-                .overlay {
-                    ForEach(0..<min(max(entryCount, 4), 16), id: \.self) { i in
-                        let angle = Double(i) * 2.39996323
-                        let r = 14 + Double((i * 9) % 38)
-                        Circle()
-                            .fill(Color.white.opacity(0.75))
-                            .frame(width: 3, height: 3)
-                            .offset(x: cos(angle) * r, y: sin(angle) * r)
-                    }
+                .scaleEffect(1.3)
+
+            // Main sphere — 4-stop gradient
+            Circle()
+                .fill(
+                    RadialGradient(
+                        stops: [
+                            .init(color: highlight.opacity(0.95), location: 0.0),
+                            .init(color: base, location: 0.25),
+                            .init(color: edge, location: 0.65),
+                            .init(color: Color.black, location: 1.0),
+                        ],
+                        center: UnitPoint(x: 0.35, y: 0.30),
+                        startRadius: 1,
+                        endRadius: radius * 0.78
+                    )
+                )
+                .overlay(Circle().stroke(base.opacity(0.18), lineWidth: 0.5))
+
+            // Specular highlight
+            Ellipse()
+                .fill(Color.white.opacity(0.15))
+                .frame(width: size * 0.35, height: size * 0.25)
+                .blur(radius: size * 0.06)
+                .offset(x: -size * 0.14, y: -size * 0.18)
+
+            // Rotating particle layer
+            ZStack {
+                ForEach(0..<particles.count, id: \.self) { i in
+                    let p = particles[i]
+                    Circle()
+                        .fill(Color.white.opacity(p.opacity))
+                        .frame(width: p.size, height: p.size)
+                        .offset(
+                            x: cos(p.angle) * radius * p.radius,
+                            y: sin(p.angle) * radius * p.radius
+                        )
                 }
+            }
+            .rotationEffect(.degrees(rotationDegrees))
         }
+        .scaleEffect(pulseScale)
         .frame(width: size, height: size)
         .onAppear {
+            withAnimation(.linear(duration: 70).repeatForever(autoreverses: false)) {
+                rotationDegrees = 360
+            }
+        }
+        .onChange(of: entryCount) {
             guard pulse else { return }
-            withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) {
-                isPulsing = true
+            withAnimation(.easeOut(duration: 0.6)) { pulseScale = 1.04 }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                withAnimation(.easeOut(duration: 0.3)) { pulseScale = 1.0 }
             }
         }
     }

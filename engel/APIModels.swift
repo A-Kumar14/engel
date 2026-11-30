@@ -54,7 +54,7 @@ struct Entry: Codable, Identifiable, Hashable {
     let content: String
     let source: String
     let globe: GlobeType
-    let aiConfidence: String?
+    let aiConfidence: Double?
     let createdAt: Date
     let pointers: [Pointer]
 
@@ -101,7 +101,8 @@ struct EntryCreateRequest: Encodable {
     let content: String
     let source: String
     let globe: GlobeType
-    let aiConfidence: String?
+    // TODO(backend): change backend schema from str | None to float | None
+    let aiConfidence: Double?
     let pointers: [PointerCreateRequest]
 
     enum CodingKeys: String, CodingKey {
@@ -110,6 +111,47 @@ struct EntryCreateRequest: Encodable {
         case globe
         case aiConfidence = "ai_confidence"
         case pointers
+    }
+}
+
+struct SemanticSearchResult: Decodable {
+    let entry: Entry
+    let score: Float
+}
+
+struct EmbedRequest: Encodable {
+    let content: String
+}
+
+struct EmbedResponse: Decodable {
+    let embedding: [Float]
+}
+
+struct AutoTagRequest: Encodable {
+    let content: String
+    let existingTags: [String]
+
+    enum CodingKeys: String, CodingKey {
+        case content
+        case existingTags = "existing_tags"
+    }
+}
+
+struct AutoTagResponse: Decodable {
+    let tags: [String]
+}
+
+struct ChatRequest: Encodable {
+    let question: String
+}
+
+struct ChatResponse: Decodable {
+    let answer: String
+    let citedEntryIds: [Int]
+
+    enum CodingKeys: String, CodingKey {
+        case answer
+        case citedEntryIds = "cited_entry_ids"
     }
 }
 
@@ -126,3 +168,4 @@ struct TranscriptResponse: Codable, Hashable {
         case confidence
     }
 }
+

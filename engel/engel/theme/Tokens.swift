@@ -8,31 +8,43 @@ enum ThemeTokens {
     static let typography = Typography()
 }
 
+// Adaptive palette — warm cream in light, near-black room in dark.
+// The dark palette is the design's source of truth per the redesign brief;
+// the light palette mirrors it in sepia/cream warmth so the journal still
+// feels paper-like for users who prefer it.
 struct Colors {
-    let bg = Color(light: 0xF5F0E8, dark: 0x0A0A0B)
-    let bgElevated = Color("engel-cream")
-    let ink = Color("engel-ink")
-    let inkDim = Color("engel-ink-dim")
-    let inkFaint = Color(light: 0x9E9889, dark: 0x3A3731)
-    let green = Color("engel-green")
-    let greenDeep = Color(light: 0x14532D, dark: 0x22C55E)
-    let red = Color("engel-red")
-    let redDeep = Color(light: 0x4C1414, dark: 0xEF4444)
-    let line = Color(UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? .white.withAlphaComponent(0.08)
-            : .black.withAlphaComponent(0.08)
-    })
-    let lineSoft = Color(UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? .white.withAlphaComponent(0.05)
-            : .black.withAlphaComponent(0.05)
-    })
-    let bgCard = Color(UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.078, green: 0.078, blue: 0.075, alpha: 1)
-            : UIColor(red: 0.98, green: 0.97, blue: 0.95, alpha: 1)
-    })
+    // ── Surfaces ──
+    let bg          = Color(light: 0xFAF6EE, dark: 0x0C0C0E)  // page background
+    let bgDeep      = Color(light: 0xEFE9DC, dark: 0x060607)  // Write / Voice surface
+    let bgElevated  = Color(light: 0xF1ECE0, dark: 0x161619)  // raised cards
+    let bgCard      = Color(light: 0xF1ECE0, dark: 0x161619)
+
+    // ── Ink (text) ──
+    let ink         = Color(light: 0x1C1612, dark: 0xECE7DD)
+    let inkDim      = Color(light: 0x1C1612, dark: 0xECE7DD).opacity(0.56)
+    let inkFaint    = Color(light: 0x1C1612, dark: 0xECE7DD).opacity(0.32)
+
+    // ── Hairlines ──
+    let line        = Color(light: 0x1C1612, dark: 0xECE7DD).opacity(0.11)
+    let lineSoft    = Color(light: 0x1C1612, dark: 0xECE7DD).opacity(0.06)
+
+    // ── Greens — base / glow / ink (text accent) ──
+    // Field colors stay identical across modes so the metaphor holds; the text-
+    // accent variant inverts so it reads on whichever surface is current.
+    let green       = Color(hex: 0x2D9E5A)
+    let greenGlow   = Color(hex: 0x4FD089)
+    let greenInk    = Color(light: 0x14532D, dark: 0x7FDCA5)
+    // Legacy alias kept for existing call sites.
+    let greenDeep   = Color(light: 0x14532D, dark: 0x7FDCA5)
+
+    // ── Reds — base / glow / ink (text accent) ──
+    let red         = Color(hex: 0xC0392B)
+    let redGlow     = Color(hex: 0xE0584A)
+    let redInk      = Color(light: 0x8B2519, dark: 0xE58A80)
+    let redDeep     = Color(light: 0x8B2519, dark: 0xE58A80)
+
+    // ── Mixed / unsorted / soft notification dot ──
+    let amber       = Color(light: 0x8B6B2A, dark: 0xC7A86A)
 }
 
 struct Spacing {

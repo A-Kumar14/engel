@@ -14,20 +14,28 @@ final class SDEntry {
     var aiConfidence: Double?
     var createdAt: Date
     var pointers: [String]
+    // When true, this entry has not yet been auto-tagged by the backend.
+    // Existing entries (created before auto-tagging) keep their manually-picked tags and default to false.
+    var needsTagging: Bool
+    // Embedding vector for semantic similarity. nil when backend was unreachable at save time.
+    var embedding: [Float]?
 
     init(
         content: String,
         source: String,
         globe: GlobeType,
         aiConfidence: Double? = nil,
-        pointers: [String] = []
+        pointers: [String] = [],
+        needsTagging: Bool = false,
+        createdAt: Date = Date()
     ) {
         self.content = content
         self.source = source
         self.globe = globe.rawValue
         self.aiConfidence = aiConfidence
-        self.createdAt = Date()
+        self.createdAt = createdAt
         self.pointers = pointers
+        self.needsTagging = needsTagging
     }
 
     var globeType: GlobeType {

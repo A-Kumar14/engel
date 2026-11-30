@@ -15,12 +15,6 @@
   - Setup: included with Xcode.
 
 ## Future Implementations
-- `AuthenticationServices`
-  - Reason: Apple Sign In support.
-  - Setup: included with Xcode.
-- `Clerk iOS SDK`
-  - Reason: hosted authentication if Clerk is retained for account management.
-  - Install: add via Swift Package Manager after auth scope is finalized.
 - `OpenAI Swift SDK`
   - Reason: embeddings or API access if OpenAI remains part of the stack.
   - Install: add via Swift Package Manager after API shape is defined.
@@ -33,6 +27,9 @@
 - `TipKit`
   - Reason: constrained, explainable in-product guidance if needed later.
   - Setup: included with Xcode.
+
+## Removed
+- Auth is local-only for now. Re-add when sync layer is built.
 
 ## Notes
 - Prefer Apple-native frameworks before third-party packages.

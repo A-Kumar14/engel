@@ -57,7 +57,7 @@ struct OnboardingView: View {
             }
 
             VStack(spacing: 14) {
-                Text("Two Globes")
+                Text("Engel")
                     .font(AppTypography.display(size: 32, weight: .regular))
                     .foregroundStyle(ThemeTokens.colors.ink)
 

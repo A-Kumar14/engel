@@ -1,6 +1,8 @@
 import json
 import logging
+import re
 import tempfile
+from pathlib import Path
 
 import openai
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
@@ -13,6 +15,12 @@ from app.models import Entry, EntryLink, Insight, Pointer
 from app.schemas import (
     AutoLinkRequest,
     AutoLinkResponse,
+    AutoTagRequest,
+    AutoTagResponse,
+    ChatRequest,
+    ChatResponse,
+    EmbedRequest,
+    EmbedResponse,
     EntryCreate,
     EntryLinkCreate,
     EntryLinkRead,
@@ -28,7 +36,9 @@ from app.schemas import (
 )
 from app.services.insight_engine import build_weekly_insight
 from app.services.sort_engine import suggest_sort
-from app.services.vector_service import semantic_search_recent_entries
+# Auth disabled — twilio_verify.py kept on disk for potential future use.
+# from app.services.twilio_verify import check_sms_verification, start_sms_verification
+from app.services.vector_service import embed_text, semantic_search_recent_entries
 
 logger = logging.getLogger(__name__)
 
@@ -241,12 +251,94 @@ def generate_weekly_insight(db: Session = Depends(get_db)) -> Insight:
     return latest
 
 
-@router.post("/transcribe", response_model=TranscriptResponse)
-async def transcribe_audio(audio: UploadFile = File(...), db: Session = Depends(get_db)) -> TranscriptResponse:
-    if not settings.openai_api_key:
+def _load_voice_doc_section(section: str) -> str:
+    """Read a section from docs/voice.md at request time so edits propagate without redeploy."""
+    voice_path = Path(__file__).resolve().parents[3] / "docs" / "voice.md"
+    if not voice_path.exists():
+        return ""
+    text = voice_path.read_text(encoding="utf-8")
+    # Extract content between ```markers after the section heading
+    marker = f"### {section}"
+    idx = text.find(marker)
+    if idx == -1:
+        return ""
+    rest = text[idx:]
+    start = rest.find("```\n")
+    if start == -1:
+        return ""
+    end = rest.find("```", start + 4)
+    if end == -1:
+        return rest[start + 4:]
+    return rest[start + 4:end].strip()
+
+
+@router.post("/embed", response_model=EmbedResponse)
+def embed_content(payload: EmbedRequest) -> EmbedResponse:
+    try:
+        _, vec = embed_text(payload.content)
+        return EmbedResponse(embedding=vec)
+    except Exception:
+        logger.exception("Embedding failed")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="OPENAI_API_KEY is not configured on the server.",
+            detail="Embedding failed.",
+        )
+
+
+@router.post("/auto-tag", response_model=AutoTagResponse)
+def auto_tag_entry(payload: AutoTagRequest) -> AutoTagResponse:
+    if not settings.openrouter_api_key:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="OPENROUTER_API_KEY is not configured on the server.",
+        )
+
+    system_prompt = _load_voice_doc_section("Auto-tagging addendum")
+    if not system_prompt:
+        system_prompt = (
+            "You are tagging a journal entry. Return 2 to 4 lowercase tags as a JSON array. "
+            "Prefer existing tags when a near-match exists. Do not tag emotions directly."
+        )
+
+    existing = payload.existing_tags[:30]
+    user_content = f"Entry:\n{payload.content}"
+    if existing:
+        user_content += f"\n\nExisting tags (prefer these when a near-match exists):\n{json.dumps(existing)}"
+
+    try:
+        client = openai.OpenAI(
+            api_key=settings.openrouter_api_key,
+            base_url=settings.openrouter_base_url,
+        )
+        response = client.chat.completions.create(
+            model=settings.openrouter_model,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_content},
+            ],
+            temperature=0.3,
+            max_tokens=100,
+        )
+        raw = response.choices[0].message.content.strip()
+        tags = json.loads(raw)
+        if not isinstance(tags, list):
+            tags = []
+        tags = [t.lower().strip() for t in tags if isinstance(t, str) and t.strip()][:4]
+        return AutoTagResponse(tags=tags)
+    except Exception:
+        logger.exception("Auto-tagging failed")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Auto-tagging failed.",
+        )
+
+
+@router.post("/transcribe", response_model=TranscriptResponse)
+async def transcribe_audio(audio: UploadFile = File(...), db: Session = Depends(get_db)) -> TranscriptResponse:
+    if not settings.groq_api_key:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="GROQ_API_KEY is not configured on the server.",
         )
 
     try:
@@ -255,10 +347,13 @@ async def transcribe_audio(audio: UploadFile = File(...), db: Session = Depends(
             tmp.write(content)
             tmp.flush()
 
-            client = openai.OpenAI(api_key=settings.openai_api_key)
+            client = openai.OpenAI(
+                api_key=settings.groq_api_key,
+                base_url=settings.groq_base_url,
+            )
             with open(tmp.name, "rb") as audio_file:
                 transcription = client.audio.transcriptions.create(
-                    model="whisper-1",
+                    model=settings.groq_whisper_model,
                     file=audio_file,
                 )
 
@@ -296,3 +391,87 @@ async def transcribe_audio(audio: UploadFile = File(...), db: Session = Depends(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to transcribe audio. Check server logs for details.",
         )
+
+
+@router.post("/chat", response_model=ChatResponse)
+def chat_with_ledger(payload: ChatRequest, db: Session = Depends(get_db)) -> ChatResponse:
+    if not settings.openrouter_api_key:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="OPENROUTER_API_KEY is not configured on the server.",
+        )
+
+    question = payload.question.strip()
+
+    # Retrieve relevant entries via semantic search
+    results = semantic_search_recent_entries(db, query=question, k=8, recent_limit=500)
+
+    if len(results) < 3:
+        return ChatResponse(
+            answer="There isn’t enough here yet to say anything honest about that. Keep writing — patterns need a little time to show themselves.",
+            cited_entry_ids=[e.id for e, _ in results],
+        )
+
+    # Build context from retrieved entries
+    entry_lines = []
+    cited_ids = []
+    for entry, _score in results:
+        date_str = entry.created_at.strftime("%B %d")
+        globe_str = entry.globe or "unsorted"
+        tags = ""
+        if entry.pointers:
+            tag_labels = [p.label for p in entry.pointers]
+            tags = f" [tags: {', '.join(tag_labels)}]"
+        entry_lines.append(f"- ID {entry.id}, {date_str}, {globe_str}{tags}: \"{entry.content}\"")
+        cited_ids.append(entry.id)
+
+    entries_block = "\n".join(entry_lines)
+
+    # Load system prompt from voice doc
+    base_prompt = _load_voice_doc_section("AI system prompt skeleton")
+    if not base_prompt:
+        base_prompt = (
+            "You are a small, honest companion who has been quietly reading the user's journal. "
+            "Speak like a close friend who's been listening for a long time — direct, warm, brief. "
+            "Synthesize the pattern across their entries rather than reciting them. Be blunt about "
+            "what you see. Land somewhere hopeful, but earn it with a real reframe, a real strength, "
+            "or a single small next step. Never empty motivation. Only use what the entries actually say."
+        )
+
+    chat_addendum = _load_voice_doc_section("Chat synthesis addendum")
+    if chat_addendum:
+        base_prompt += "\n\n" + chat_addendum
+
+    try:
+        client = openai.OpenAI(
+            api_key=settings.openrouter_api_key,
+            base_url=settings.openrouter_base_url,
+        )
+        response = client.chat.completions.create(
+            model=settings.openrouter_model,
+            messages=[
+                {"role": "system", "content": base_prompt},
+                {
+                    "role": "user",
+                    "content": f"Retrieved entries:\n{entries_block}\n\nQuestion: {question}",
+                },
+            ],
+            temperature=0.4,
+            max_tokens=400,
+        )
+        answer = response.choices[0].message.content.strip()
+        # Strip any markdown emphasis the model may sneak in (iOS renders plain text).
+        answer = re.sub(r"\*{1,3}([^*]+)\*{1,3}", r"\1", answer)
+        answer = re.sub(r"_{1,3}([^_]+)_{1,3}", r"\1", answer)
+        return ChatResponse(answer=answer, cited_entry_ids=cited_ids)
+    except Exception:
+        logger.exception("Chat synthesis failed")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Chat synthesis failed.",
+        )
+
+
+# Auth routes disabled. twilio_verify.py kept on disk for potential future use.
+# @router.post("/auth/2fa/start") ...
+# @router.post("/auth/2fa/verify") ...

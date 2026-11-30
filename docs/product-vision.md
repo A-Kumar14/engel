@@ -1,7 +1,7 @@
 # Product Vision
 
 ## What This Is
-Two Globes is a reflective iOS app for capturing lived fragments and noticing patterns across two emotional spaces: green for energy, wins, and aliveness; red for friction, heaviness, and stuckness.
+Engel is a reflective iOS app for capturing lived fragments and noticing patterns across two emotional spaces: green for energy, wins, and aliveness; red for friction, heaviness, and stuckness.
 
 ## What It Refuses To Be
 - Not a therapist
