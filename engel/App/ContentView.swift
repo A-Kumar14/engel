@@ -22,6 +22,7 @@ struct ContentView: View {
     @State private var viewModel = HomeViewModel()
     @State private var homePath = NavigationPath()
     @State private var writePath = NavigationPath()
+    @State private var isWriting = false
     @State private var recordingManager = RecordingManager()
     @State private var recordingError: String?
 
@@ -40,6 +41,7 @@ struct ContentView: View {
                 NavigationStack(path: $homePath) {
                     HomePage(
                         selectedTab: $selectedTab,
+                        isWriting: $isWriting,
                         navigationPath: $homePath,
                         globeFilter: $globeFilter,
                         viewModel: viewModel,
@@ -64,25 +66,32 @@ struct ContentView: View {
                     .navigationTitle("Entries")
                 }
             }
-
-            Tab("Write", systemImage: "square.and.pencil", value: HomeTab.capture) {
-                NavigationStack(path: $writePath) {
-                    CapturePage(
-                        viewModel: viewModel,
-                        navigationPath: $writePath,
-                        recordingManager: recordingManager,
-                        onRecordTap: handleRecordTap
-                    )
-                    .navigationTitle("Write")
-                    .navigationSubtitle("Write what\u{2019}s true. Sort it after.")
-                    .navigationDestination(for: AppDestination.self) { destination(for: $0, path: $writePath) }
-                }
-            }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .task {
             await viewModel.backfillTags(entries: allEntries, allEntries: allEntries, context: modelContext)
             await viewModel.backfillEmbeddings(entries: allEntries)
+        }
+        // Writing is an action, not a place, so it opens as a sheet rather than a tab
+        // (HIG tab-bars: "Use a tab bar to support navigation, not to provide actions").
+        .sheet(isPresented: $isWriting, onDismiss: { writePath = NavigationPath() }) {
+            NavigationStack(path: $writePath) {
+                CapturePage(
+                    viewModel: viewModel,
+                    navigationPath: $writePath,
+                    recordingManager: recordingManager,
+                    onRecordTap: handleRecordTap
+                )
+                .navigationTitle("New Fragment")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        // Closing keeps the draft; it lives on the view model, not the sheet.
+                        Button("Close", systemImage: "xmark") { isWriting = false }
+                    }
+                }
+                .navigationDestination(for: AppDestination.self) { destination(for: $0, path: $writePath) }
+            }
         }
         .sheet(item: $selectedEntry) { entry in
             NavigationStack {
@@ -130,7 +139,7 @@ struct ContentView: View {
             SettingsView()
         case .sortVoice(let response):
             SortView(transcriptResponse: response, source: "voice") {
-                path.wrappedValue = NavigationPath()
+                finishSorting(path: path)
             }
         case .sortText(let fragment):
             SortView(
@@ -142,14 +151,14 @@ struct ContentView: View {
                 ),
                 source: "text"
             ) {
-                path.wrappedValue = NavigationPath()
                 viewModel.draftEntry = ""
+                finishSorting(path: path)
             }
         case .pointerCloud:
             PointerCloudView()
         case .globeDetail(let tone):
             GlobeDetailView(tone: tone) {
-                selectedTab = .capture
+                isWriting = true
             } onSelect: { entry in
                 selectedEntry = entry
             }
@@ -158,6 +167,15 @@ struct ContentView: View {
             ConstellationView()
         case .askLedger:
             AskLedgerView()
+        }
+    }
+
+    /// Ends a sort: closes the Write sheet if it's open, otherwise pops back to the root.
+    private func finishSorting(path: Binding<NavigationPath>) {
+        if isWriting {
+            isWriting = false
+        } else {
+            path.wrappedValue = NavigationPath()
         }
     }
 
@@ -192,8 +210,8 @@ struct ContentView: View {
                 do {
                     let response = try await viewModel.transcribeAudio(fileURL: audioURL)
                     recordingManager.reset()
-                    // Sort in whichever tab the recording started from.
-                    if selectedTab == .capture {
+                    // Sort wherever the recording started: in the Write sheet or on Home.
+                    if isWriting {
                         writePath.append(AppDestination.sortVoice(response))
                     } else {
                         homePath.append(AppDestination.sortVoice(response))

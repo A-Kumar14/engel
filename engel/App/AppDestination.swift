@@ -10,7 +10,6 @@ import SwiftUI
 enum HomeTab: Hashable {
     case home
     case entries
-    case capture
 }
 
 // MARK: - Navigation destinations

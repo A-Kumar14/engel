@@ -27,6 +27,7 @@ struct HomePage: View {
     @Query(sort: \SDInsight.createdAt, order: .reverse) private var existingInsights: [SDInsight]
 
     @Binding var selectedTab: HomeTab
+    @Binding var isWriting: Bool
     @Binding var navigationPath: NavigationPath
     @Binding var globeFilter: GlobeType?
     let viewModel: HomeViewModel
@@ -88,7 +89,7 @@ struct HomePage: View {
             HomeActions(
                 recordingState: recordingManager.state,
                 recordingError: recordingError,
-                onWrite: { selectedTab = .capture },
+                onWrite: { isWriting = true },
                 onRecord: onRecordTap
             )
         }

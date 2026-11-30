@@ -6,7 +6,7 @@
 import SwiftUI
 import SwiftData
 
-/// The Write tab: a plain full-height editor with a glass action bar, like a chat composer.
+/// The Write sheet: a plain full-height editor with a glass action bar, like a chat composer.
 /// Save sorts the fragment; Stash keeps it unsorted; Record captures voice instead.
 struct CapturePage: View {
     @Environment(\.modelContext) private var modelContext
@@ -60,6 +60,8 @@ struct CapturePage: View {
             .padding(.top, 8)
         }
         .scrollDismissesKeyboard(.interactively)
+        // The sheet opens to write, so the keyboard comes up with it.
+        .defaultFocus($isEditorFocused, true)
         .safeAreaInset(edge: .bottom) {
             actionBar
         }
