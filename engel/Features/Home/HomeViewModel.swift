@@ -134,10 +134,16 @@ final class HomeViewModel {
         _ = try? await client.createEntry(request)
     }
 
-    // MARK: - Transcription (requires backend)
+    // MARK: - Transcription (on-device)
 
+    /// Transcribes on the device. The Debug "Use Mock Transcription" switch still returns a fake transcript.
+    /// There's no AI globe suggestion yet, so confidence is 0 and the sort screen starts neutral.
     func transcribeAudio(fileURL: URL) async throws -> TranscriptResponse {
-        try await client.transcribeAudio(fileURL: fileURL)
+        if UserDefaults.standard.bool(forKey: "backendDevMode") {
+            return try await client.transcribeAudio(fileURL: fileURL)
+        }
+        let text = try await OnDeviceTranscriber.transcribe(fileURL: fileURL)
+        return TranscriptResponse(transcript: text, suggestedGlobe: .unsorted, suggestedPointers: [], confidence: 0)
     }
 
     // MARK: - Chat (ask your ledger)

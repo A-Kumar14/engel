@@ -84,8 +84,8 @@ struct SortView: View {
                     .foregroundStyle(.primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                // Low confidence warning, only meaningful when AI actually ran
-                if !isTextPath && transcriptResponse.confidence < 0.7 {
+                // Low confidence warning, only when an AI suggestion actually ran (confidence > 0)
+                if !isTextPath && transcriptResponse.confidence > 0 && transcriptResponse.confidence < 0.7 {
                     Label("Low confidence. Review carefully.", systemImage: "exclamationmark.circle")
                         .font(.footnote)
                         .foregroundStyle(.secondary)

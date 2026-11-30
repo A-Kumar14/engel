@@ -216,9 +216,12 @@ struct ContentView: View {
                     } else {
                         homePath.append(AppDestination.sortVoice(response))
                     }
+                } catch let error as OnDeviceTranscriber.TranscriptionError {
+                    recordingManager.reset()
+                    recordingError = error.errorDescription
                 } catch {
                     recordingManager.reset()
-                    recordingError = "Couldn\u{2019}t process recording. Try again."
+                    recordingError = "Couldn\u{2019}t transcribe that. Try again."
                 }
             }
 

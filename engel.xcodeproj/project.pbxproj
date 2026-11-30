@@ -86,7 +86,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 2640;
-				LastUpgradeCheck = 2640;
+				LastUpgradeCheck = 2720;
 				TargetAttributes = {
 					406899BB2F981BC500067E27 = {
 						CreatedOnToolsVersion = 26.4;
@@ -192,6 +192,7 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -249,6 +250,7 @@
 				MTL_ENABLE_DEBUG_INFO = No;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -264,7 +266,8 @@
 				DEVELOPMENT_TEAM = AQP33B9782;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Engel records short voice fragments you choose to save. Audio is transcribed and the audio file is deleted.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Engel records short voice fragments you choose to save. Audio is transcribed on your iPhone and then deleted.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Engel turns your voice fragments into text on your iPhone. Audio never leaves the device.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -297,7 +300,8 @@
 				DEVELOPMENT_TEAM = AQP33B9782;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Engel records short voice fragments you choose to save. Audio is transcribed and the audio file is deleted.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Engel records short voice fragments you choose to save. Audio is transcribed on your iPhone and then deleted.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Engel turns your voice fragments into text on your iPhone. Audio never leaves the device.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
