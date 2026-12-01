@@ -15,7 +15,7 @@ Engel v2 is a digital examen that helps you find what your problem actually is, 
 - Problems are named in the user's own words and behaviors. The app never uses clinical labels, diagnoses or personality types.
 - Rejecting a hypothesis is data too, and the app learns from it.
 
-**What v2 is not.** It is not a therapist, a coach or a chatbot. It gives no advice on how to solve a problem unless the user asks, and even then it reflects the user's own past solutions back before suggesting anything new.
+**What v2 is and isn't.** Ask Your Ledger listens the way a good therapist does (reflecting, validating, gently challenging), but Engel is never described or marketed as therapy or a therapist, because several US states ban that and fine per violation. It gives no advice unless asked, and then reflects the user's own past solutions back first.
 
 **The loop in one line:** capture fragments → sort red/green in the evening examen → recurring red becomes a candidate problem → the user specifies it → work on it with resolutions → mark it solved → the solved ledger grows.
 
