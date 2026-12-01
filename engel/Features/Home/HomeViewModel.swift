@@ -146,25 +146,6 @@ final class HomeViewModel {
         return TranscriptResponse(transcript: text, suggestedGlobe: .unsorted, suggestedPointers: [], confidence: 0)
     }
 
-    // MARK: - Chat (ask your ledger)
-
-    func askLedger(question: String) async -> LedgerMessage {
-        do {
-            let response = try await client.chat(question: question)
-            return LedgerMessage(
-                text: response.answer,
-                isUser: false,
-                citedCount: response.citedEntryIds.count
-            )
-        } catch {
-            return LedgerMessage(
-                text: "The ledger is unreachable right now. Try again later.",
-                isUser: false,
-                citedCount: 0
-            )
-        }
-    }
-
     // MARK: - Insight generation (always local — 3.2)
 
     /// Surfaces the most recent insight on home. If the latest insight is older than

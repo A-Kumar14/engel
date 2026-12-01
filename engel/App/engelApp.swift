@@ -28,6 +28,6 @@ struct engelApp: App {
             // Monochrome accent: prominent actions are black in light mode, white in dark.
             .tint(ThemeTokens.colors.ink)
         }
-        .modelContainer(for: [SDEntry.self, SDInsight.self])
+        .modelContainer(for: [SDEntry.self, SDInsight.self, LedgerConversation.self, LedgerTurn.self, LedgerMemory.self])
     }
 }

@@ -19,7 +19,14 @@ struct SettingsView: View {
     @Query(sort: \SDEntry.createdAt, order: .reverse) private var entries: [SDEntry]
     @Query(sort: \SDInsight.createdAt, order: .reverse) private var insights: [SDInsight]
 
+    @Query private var conversations: [LedgerConversation]
+    @Query private var memories: [LedgerMemory]
+
     @State private var showClearConfirmation = false
+    @State private var showDeleteConversationsConfirmation = false
+
+    private var conversationCount: Int { conversations.count }
+    private var memoryCount: Int { memories.count }
 
     var body: some View {
         Form {
@@ -40,6 +47,22 @@ struct SettingsView: View {
                 Text("Export")
             } footer: {
                 Text("Export is one tap. Always yours.")
+            }
+
+            Section {
+                NavigationLink {
+                    LedgerMemoryView()
+                } label: {
+                    LabeledContent("What the Ledger Remembers", value: "\(memoryCount)")
+                }
+                Button("Delete All Conversations", systemImage: "text.bubble", role: .destructive) {
+                    showDeleteConversationsConfirmation = true
+                }
+                .disabled(conversationCount == 0)
+            } header: {
+                Text("Ask Your Ledger")
+            } footer: {
+                Text("Conversations and what the ledger remembers stay on this iPhone.")
             }
 
             Section("About") {
@@ -82,13 +105,19 @@ struct SettingsView: View {
         .scrollContentBackground(.hidden)
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.large)
+        .alert("Delete all conversations?", isPresented: $showDeleteConversationsConfirmation) {
+            Button("Delete", role: .destructive, action: deleteAllConversations)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Every Ask Your Ledger conversation will be deleted. What the ledger remembers stays until you clear it.")
+        }
         .alert("Clear all data?", isPresented: $showClearConfirmation) {
             Button("Clear", role: .destructive) {
                 clearAllData()
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This will delete all entries and insights. Cannot be undone.")
+            Text("This will delete all entries, insights, conversations and what the ledger remembers. Cannot be undone.")
         }
     }
 
@@ -184,6 +213,12 @@ struct SettingsView: View {
     private func clearAllData() {
         for entry in entries { modelContext.delete(entry) }
         for insight in insights { modelContext.delete(insight) }
+        deleteAllConversations()
+        for memory in memories { modelContext.delete(memory) }
+    }
+
+    private func deleteAllConversations() {
+        for conversation in conversations { modelContext.delete(conversation) }
     }
 
     // MARK: - Export helpers
@@ -268,5 +303,5 @@ struct SettingsView: View {
     NavigationStack {
         SettingsView()
     }
-    .modelContainer(for: [SDEntry.self, SDInsight.self], inMemory: true)
+    .modelContainer(for: [SDEntry.self, SDInsight.self, LedgerConversation.self, LedgerTurn.self, LedgerMemory.self], inMemory: true)
 }

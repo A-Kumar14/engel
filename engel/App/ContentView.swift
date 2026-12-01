@@ -233,5 +233,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
-        .modelContainer(for: [SDEntry.self, SDInsight.self], inMemory: true)
+        .modelContainer(for: [SDEntry.self, SDInsight.self, LedgerConversation.self, LedgerTurn.self, LedgerMemory.self], inMemory: true)
 }

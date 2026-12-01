@@ -6,231 +6,140 @@
 import SwiftUI
 import SwiftData
 
+/// Ask Your Ledger's home: past conversations as a grid of cards, newest first, like Siri's
+/// history. Search filters by title and text; the compose button starts a new conversation.
 struct AskLedgerView: View {
-    @Query(sort: \SDEntry.createdAt, order: .reverse) private var entries: [SDEntry]
-    @State private var assistant = LedgerAssistant()
-    @State private var question = ""
-    @State private var messages: [LedgerMessage] = []
-    @State private var isLoading = false
-    @FocusState private var fieldFocus: Bool
+    @Environment(\.modelContext) private var modelContext
+    @Query(sort: \LedgerConversation.updatedAt, order: .reverse) private var conversations: [LedgerConversation]
 
-    private let suggestionPrompts = [
-        "What keeps showing up in red?",
-        "What changed in the last two weeks?",
-        "What do I write about most?",
-    ]
+    @State private var searchText = ""
+    @State private var visibleConversations: [LedgerConversation] = []
+    @State private var isStartingNew = false
 
-    /// Set when Apple Intelligence can't run here; shown as a system state, not a ledger reply.
-    private let unavailableReason = LedgerAssistant.unavailableReason
-
-    private var showSuggestions: Bool {
-        fieldFocus && messages.isEmpty
-    }
+    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 20) {
-                    if messages.isEmpty {
-                        emptyState
-                            .transition(.opacity)
+        ScrollView {
+            LazyVGrid(columns: columns, spacing: 12) {
+                ForEach(visibleConversations) { conversation in
+                    NavigationLink(value: conversation) {
+                        ConversationCard(
+                            date: conversation.updatedAt,
+                            title: conversation.title,
+                            snippet: Self.snippet(for: conversation)
+                        )
                     }
-
-                    ForEach(messages) { message in
-                        messageRow(message)
-                            .id(message.id)
-                            .transition(.asymmetric(
-                                insertion: .move(edge: .bottom).combined(with: .opacity),
-                                removal: .opacity
-                            ))
-                    }
-
-                    if isLoading {
-                        HStack(spacing: 8) {
-                            ProgressView()
-                            Text("Reading the ledger")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button("Delete", systemImage: "trash", role: .destructive) {
+                            withAnimation(.smooth) { modelContext.delete(conversation) }
                         }
-                        .id("loading")
-                        .transition(.opacity)
-                    }
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 12)
-                .animation(.smooth, value: messages.count)
-                .animation(.smooth, value: isLoading)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .onChange(of: messages.count) {
-                if let last = messages.last {
-                    withAnimation(.smooth) {
-                        proxy.scrollTo(last.id, anchor: .bottom)
                     }
                 }
             }
-            .onChange(of: isLoading) {
-                if isLoading {
-                    withAnimation(.smooth) {
-                        proxy.scrollTo("loading", anchor: .bottom)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 24)
+            .animation(.smooth, value: visibleConversations.map(\.id))
+        }
+        .overlay {
+            if visibleConversations.isEmpty {
+                if searchText.isEmpty {
+                    ContentUnavailableView {
+                        Label("No Conversations Yet", systemImage: "text.bubble")
+                    } description: {
+                        Text("Talk through what\u{2019}s on your mind. Conversations stay on your iPhone.")
+                    } actions: {
+                        Button("Start a Conversation") { isStartingNew = true }
+                            .buttonStyle(.borderedProminent)
+                            .foregroundStyle(Color(.systemBackground))
+                            .buttonBorderShape(.capsule)
+                            .controlSize(.large)
                     }
+                } else {
+                    ContentUnavailableView.search(text: searchText)
                 }
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            VStack(alignment: .leading, spacing: 10) {
-                if showSuggestions {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(suggestionPrompts, id: \.self) { prompt in
-                                Button(prompt) {
-                                    question = prompt
-                                    fieldFocus = false
-                                    send()
-                                }
-                                .buttonStyle(.glass)
-                                .buttonBorderShape(.capsule)
-                            }
-                        }
-                        .padding(.horizontal, 20)
-                    }
-                    .scrollClipDisabled()
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-
-                composer
-                    .padding(.horizontal, 16)
-            }
-            .padding(.bottom, 8)
-            .animation(.smooth, value: showSuggestions)
-        }
+        .searchable(text: $searchText, prompt: "Search conversations")
         .navigationTitle("Ask Your Ledger")
-        // Load the model while they type the first question.
-        .task { assistant.prewarm() }
-        .navigationBarTitleDisplayMode(.inline)
-    }
-
-    // MARK: - Empty state
-
-    private var emptyState: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Ask a question about your entries.")
-                .font(.title3.weight(.semibold))
-            Text("The ledger answers from what you have written. It does not advise, interpret, or comfort. It states what the data shows and stops.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            if let unavailableReason {
-                Label(unavailableReason, systemImage: "exclamationmark.circle")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 4)
-            } else {
-                Label("Runs on your iPhone. Nothing leaves it.", systemImage: "lock")
-                    .font(.footnote)
-                    .foregroundStyle(.tertiary)
-                    .padding(.top, 4)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("New Conversation", systemImage: "square.and.pencil") { isStartingNew = true }
             }
         }
-        .padding(.top, 24)
+        .navigationDestination(for: LedgerConversation.self) { conversation in
+            LedgerConversationView(conversation: conversation)
+        }
+        .navigationDestination(isPresented: $isStartingNew) {
+            LedgerConversationView(conversation: nil)
+        }
+        .onChange(of: conversations, initial: true) { updateVisible() }
+        .onChange(of: searchText) { updateVisible() }
     }
 
-    // MARK: - Message row
-
-    @ViewBuilder
-    private func messageRow(_ message: LedgerMessage) -> some View {
-        if message.isUser {
-            // The question: a quiet bubble on the right, like a chat app
-            HStack {
-                Spacer(minLength: 48)
-                Text(message.text)
-                    .font(.body)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(.fill.tertiary, in: .rect(cornerRadius: 20))
-            }
-        } else if message.isSystemNotice {
-            // System state, distinct from a real ledger response
-            Label(message.text, systemImage: "exclamationmark.circle")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        } else {
-            // The answer: plain text, no bubble
-            VStack(alignment: .leading, spacing: 6) {
-                Text(message.text)
-                    .font(.body)
-                    .textSelection(.enabled)
-
-                if message.citedCount > 0 {
-                    Text("Based on \(message.citedCount) entries")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
+    private func updateVisible() {
+        guard !searchText.isEmpty else {
+            visibleConversations = conversations
+            return
+        }
+        visibleConversations = conversations.filter { conversation in
+            conversation.title.localizedStandardContains(searchText)
+                || conversation.orderedTurns.contains { $0.text.localizedStandardContains(searchText) }
         }
     }
 
-    // MARK: - Composer
-
-    private var composer: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            TextField("Ask the ledger", text: $question, axis: .vertical)
-                .font(.body)
-                .focused($fieldFocus)
-                .submitLabel(.send)
-                .lineLimit(1...5)
-                .onSubmit { send() }
-                .padding(.leading, 16)
-                .padding(.vertical, 12)
-
-            Button("Send", systemImage: "arrow.up", action: send)
-                .labelStyle(.iconOnly)
-                .font(.body.weight(.semibold))
-                .buttonStyle(.glassProminent)
-                // The accent is the label color, so the label takes the background color for contrast.
-                .foregroundStyle(Color(.systemBackground))
-                .buttonBorderShape(.circle)
-                .disabled(!canSend)
-                .padding(6)
-                .animation(.snappy, value: canSend)
-        }
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26))
-    }
-
-    private var canSend: Bool {
-        !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isLoading
-    }
-
-    // MARK: - Send
-
-    private func send() {
-        let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty, !isLoading else { return }
-
-        let userMessage = LedgerMessage(text: q, isUser: true, citedCount: 0)
-        messages.append(userMessage)
-        question = ""
-        isLoading = true
-
-        // Flatten the models to plain values before the async call.
-        let fragments = entries.map {
-            LedgerAssistant.Fragment(date: $0.createdAt, globe: $0.globe, text: $0.content, tags: $0.pointers)
-        }
-        Task {
-            let answer = await assistant.ask(q, fragments: fragments)
-            messages.append(LedgerMessage(text: answer.text, isUser: false, citedCount: answer.citedCount))
-            isLoading = false
-        }
+    /// The latest real reply, or their last message when there isn't one yet.
+    private static func snippet(for conversation: LedgerConversation) -> String {
+        let turns = conversation.orderedTurns
+        let latest = turns.last { !$0.isUser && !$0.isNotice } ?? turns.last { $0.isUser }
+        return latest?.text ?? ""
     }
 }
 
-// MARK: - Message model
+// MARK: - Card
 
-struct LedgerMessage: Identifiable {
-    let id = UUID()
-    let text: String
-    let isUser: Bool
-    let citedCount: Int
+/// One past conversation: when, what it was about, and how it last left off.
+struct ConversationCard: View {
+    let date: Date
+    let title: String
+    let snippet: String
 
-    /// A ledger reply that cites nothing is a system notice (unavailable, refused, failed), not an answer.
-    var isSystemNotice: Bool { !isUser && citedCount == 0 }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(Self.label(for: date))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+
+            Text(title)
+                .font(.title3.bold())
+                .lineLimit(3)
+                .multilineTextAlignment(.leading)
+
+            if !snippet.isEmpty {
+                Text(snippet)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(4)
+                    .multilineTextAlignment(.leading)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, minHeight: 180, alignment: .topLeading)
+        .background(.fill.quinary, in: .rect(cornerRadius: 24))
+        .contentShape(.rect(cornerRadius: 24))
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "Today", a weekday within the last week, otherwise a short date. Like Siri's history.
+    private static func label(for date: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) { return "Today" }
+        if calendar.isDateInYesterday(date) { return "Yesterday" }
+        if let days = calendar.dateComponents([.day], from: date, to: .now).day, days < 7 {
+            return date.formatted(.dateTime.weekday(.wide))
+        }
+        return date.formatted(date: .numeric, time: .omitted)
+    }
 }
